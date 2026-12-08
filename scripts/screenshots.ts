@@ -17,6 +17,7 @@ const APP_PAGES: [string, string][] = [
   ["products-fashion-filtered", "/products?category=fashion&sort=price-asc"],
   ["product-detail", "/products/court-classic-sneakers"],
   ["cart-empty", "/cart"],
+  ["enquiry-listing", "/products/two-bedroom-house"],
   ["about", "/about"],
   ["contact", "/contact"],
   ["delivery-and-returns", "/delivery-and-returns"],
@@ -64,6 +65,12 @@ async function main() {
       await page.getByRole("button", { name: "Add to cart" }).click();
       await page.goto(base + "/products/roasted-coffee-beans", { waitUntil: "networkidle" });
       await page.getByRole("button", { name: "Add to cart" }).click();
+      // Cart drawer: open from the header icon with two items in the cart.
+      await page.goto(base + "/", { waitUntil: "networkidle" });
+      await page.locator("[aria-label^='Cart,']").click();
+      await page.waitForTimeout(700);
+      await page.screenshot({ path: path.join(out, `cart-drawer.${vname}.jpg`), type: "jpeg", quality: 78 });
+      await page.keyboard.press("Escape");
       await page.goto(base + "/cart", { waitUntil: "networkidle" });
       await page.waitForTimeout(600);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

@@ -24,6 +24,8 @@ An online store for Ghana: browse, filter, add to cart, check out, and manage pr
 - About, Contact (saved to the database), Delivery and returns, a custom 404, page titles and descriptions, `sitemap.xml` and `robots.txt`
 - Hardening: order numbers are 100-bit random (`TS-XXXXX-XXXXX-XXXXX-XXXXX`); `/order/<ref>` shows only the summary, status and a masked phone unless you are the account that placed it or the admin; `/track` (order number plus phone) shows everything. Contact, sign-up, login, tracking and admin login are rate limited in Postgres, so limits hold across serverless instances; repeated failed logins lock for 10 to 15 minutes
 - The admin password can be changed under Admin > Settings. Only a scrypt hash is stored, and changing it signs out other devices. The `ADMIN_PASSWORD` env var is the starting password and the recovery fallback: delete the row in `AdminCredential` to go back to it
+- Cart drawer: the header cart icon and every Add to cart slide in a cart from the right (focus trapped, Escape or overlay closes, free-delivery progress bar). Real estate and vehicles use a "Make an enquiry" form that lands in the admin Messages inbox, and the server refuses to order them through the cart
+- Blue system in CSS variables (`--color-navy`, `--color-card-blue` both #1E3A8A, `--color-navy-hover` #172E6E); category cards and New arrivals strips are deep blue at rest and lift 2px while darkening on hover
 - Demo only: no payment gateway. Checkout says "Demo store. No real payments are taken."
 - Accessible by default: labelled forms, 44px touch targets, visible focus, contrast of at least 4.5:1
 
@@ -44,6 +46,7 @@ I also audited all 39 placeholder photos. Twelve did not match their product (a 
 | | Before | After |
 |---|---|---|
 | Home, desktop | ![Home before, desktop](docs/screenshots/before/home.desktop.jpg) | ![Home after, desktop](docs/screenshots/after/home.desktop.jpg) |
+| Cart drawer, desktop | | ![Cart drawer, desktop](docs/screenshots/after/cart-drawer.desktop.jpg) |
 
 | | Before | After |
 |---|---|---|
