@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { QUICK_LINKS } from "@/lib/categories";
 import { CartBadge } from "./CartBadge";
+import { WishlistCount } from "./WishlistButton";
 
 export function Logo({ className = "" }: { className?: string }) {
   return (
@@ -10,7 +11,7 @@ export function Logo({ className = "" }: { className?: string }) {
   );
 }
 
-export function Header({ minimal = false }: { minimal?: boolean }) {
+export function Header({ minimal = false, customerName = null }: { minimal?: boolean; customerName?: string | null }) {
   return (
     <header className="border-b border-line bg-white">
       <div className="wrap flex flex-wrap items-center gap-x-8 gap-y-3 py-4">
@@ -37,7 +38,15 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
             <Link href="/#contact">Contact</Link>
           </nav>
         )}
-        <div className="order-2 ml-auto flex items-center gap-3 md:order-4 md:ml-0">
+        <div className="order-2 ml-auto flex items-center gap-1 md:order-4 md:ml-0">
+          <Link href={customerName ? "/account" : "/account/login"} className="flex min-h-11 items-center gap-1.5 text-sm font-medium" aria-label={customerName ? `Account for ${customerName}` : "Log in or sign up"}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 20c1-4 4-6 8-6s7 2 8 6" /></svg>
+            <span className="hidden xl:inline">{customerName ? `Hi, ${customerName}` : "Log in"}</span>
+          </Link>
+          <Link href="/wishlist" aria-label="Wishlist" className="relative flex h-11 w-11 items-center justify-center">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
+            <WishlistCount />
+          </Link>
           <CartBadge />
         </div>
       </div>

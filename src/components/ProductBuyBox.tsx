@@ -4,8 +4,9 @@ import { useState } from "react";
 import type { Product } from "@/lib/products";
 import { useCart } from "./CartProvider";
 import { toCartItem } from "./QuickAdd";
+import { WishlistButton } from "./WishlistButton";
 
-export function ProductBuyBox({ p }: { p: Product }) {
+export function ProductBuyBox({ p, wishlist = false }: { p: Product; wishlist?: boolean }) {
   const { add } = useCart();
   const [size, setSize] = useState<string | null>(null);
   const [qty, setQty] = useState(1);
@@ -56,6 +57,7 @@ export function ProductBuyBox({ p }: { p: Product }) {
         <button type="button" disabled={soldOut} onClick={addToCart} className="btn btn-primary h-[52px] flex-[1_1_180px] text-base">
           {soldOut ? "Sold out" : done ? "Added to cart" : "Add to cart"}
         </button>
+        {wishlist && <WishlistButton productId={p.id} name={p.name} />}
       </div>
       <div className="min-h-5 text-sm text-red-700" role="alert">{error}</div>
     </div>

@@ -5,8 +5,12 @@ import { ProductBuyBox } from "@/components/ProductBuyBox";
 import { ProductImage, Rating } from "@/components/ProductCard";
 import { categoryName } from "@/lib/categories";
 import { discountPct } from "@/lib/badge";
-import { formatGHS } from "@/lib/money";
-import { getProductBySlug, relatedProducts } from "@/lib/products";
+import { FREE_DELIVERY_THRESHOLD, formatGHS } from "@/lib/money";
+import { ProductGallery } from "@/components/ProductGallery";
+import { getCustomer } from "@/lib/customer";
+import { prisma } from "@/lib/db";
+import { galleryOf, getProductBySlug, relatedProducts } from "@/lib/products";
+import { ReviewForm } from "./ReviewForm";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +22,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const p = await getProductBySlug((await params).slug);
   if (!p) notFound();
-  const related = await relatedProducts(p);
+  const [related, reviews, me] = await Promise.all([
+    relatedProducts(p),
+    prisma.review.findMany({ where: { productId: p.id }, orderBy: { id: "desc" }, take: 30, include: { user: { select: { name: true } } } }),
+    getCustomer(),
+  ]);
+  const reviewed = me ? reviews.some((r) => r.userId === me.id) : false;
   const save = discountPct(p);
   const stockLabel = p.stock <= 0 ? "Sold out" : p.stock <= 5 ? `Only ${p.stock} left` : "In stock";
 
@@ -29,7 +38,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </nav>
       <div className="flex flex-wrap items-start gap-10">
         <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-3">
-          <div className="h-[300px] overflow-hidden rounded-card border border-line bg-white sm:h-[520px]"><ProductImage p={p} contain /></div>
+          <ProductGallery photos={galleryOf(p)} />
         </div>
 
         <div className="flex min-w-0 flex-[1_1_400px] flex-col gap-[18px]">
@@ -49,15 +58,42 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </div>
           <p className="text-[15px] leading-relaxed text-gray-700">{p.description}</p>
 
-          <ProductBuyBox p={p} />
+          <ProductBuyBox p={p} wishlist />
 
           <div className="grid gap-2.5 border-t border-line pt-4 text-sm text-gray-700">
-            <div><b className="text-navy">Delivery:</b> 1 to 2 days in Accra, free over GHS 500</div>
+            <div><b className="text-navy">Delivery:</b> 1 to 2 days in Accra, free over {formatGHS(FREE_DELIVERY_THRESHOLD)}</div>
             <div><b className="text-navy">Returns:</b> free within 7 days</div>
             <div><b className="text-navy">Payment:</b> card, mobile money or pay on delivery</div>
           </div>
         </div>
       </div>
+
+      <section className="mt-14" aria-labelledby="reviews-h">
+        <h2 id="reviews-h" className="mb-5 text-2xl font-bold tracking-tight">Customer reviews</h2>
+        <div className="flex flex-wrap items-start gap-6">
+          <div className="min-w-0 flex-[1_1_420px]">
+            {reviews.length === 0 ? <p className="card p-6 text-muted">No written reviews yet. Be the first.</p> : (
+              <ul className="grid gap-3">
+                {reviews.map((r) => (
+                  <li key={r.id} className="card p-5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold">{r.user.name.split(" ")[0]} {r.user.name.split(" ")[1]?.[0] ? `${r.user.name.split(" ")[1][0]}.` : ""}</span>
+                      <span className="text-sm text-muted">{r.createdAt.toISOString().slice(0, 10)}</span>
+                    </div>
+                    <div className="mt-1 text-navy" role="img" aria-label={`${r.rating} out of 5 stars`}>{"★".repeat(r.rating)}<span className="text-gray-300">{"★".repeat(5 - r.rating)}</span></div>
+                    <p className="mt-2 whitespace-pre-wrap text-[15px] leading-relaxed text-gray-700">{r.body}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="min-w-0 flex-[1_1_320px]">
+            {!me ? <div className="card p-5 text-sm">Want to share your thoughts? <Link href={`/account/login?next=/products/${p.slug}`} className="text-navy underline">Log in</Link> or <Link href={`/account/signup?next=/products/${p.slug}`} className="text-navy underline">create an account</Link> to write a review.</div>
+              : reviewed ? <div className="card p-5 text-sm text-muted">You have already reviewed this product. Thank you!</div>
+              : <ReviewForm productId={p.id} slug={p.slug} />}
+          </div>
+        </div>
+      </section>
 
       {related.length > 0 && (
         <section className="mt-14">
