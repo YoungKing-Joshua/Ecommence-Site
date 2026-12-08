@@ -16,7 +16,15 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const p = await getProductBySlug((await params).slug);
-  return { title: p?.name ?? "Product not found", description: p?.description };
+  if (!p) return { title: "Product not found" };
+  const img = p.image || p.photos[0]?.url;
+  const desc = (p.description || `${p.name} at TradeSwift.`).slice(0, 160);
+  return {
+    title: p.name,
+    description: desc,
+    alternates: { canonical: `/products/${p.slug}` },
+    openGraph: { title: p.name, description: desc, type: "website", ...(img ? { images: [{ url: img, alt: p.imageAlt || p.name }] } : {}) },
+  };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {

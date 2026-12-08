@@ -6,7 +6,19 @@ import { CATEGORIES, categoryName } from "@/lib/categories";
 import { listProducts, PAGE_SIZE, type Sort } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Products" };
+export async function generateMetadata({ searchParams }: { searchParams: Promise<SP> }): Promise<Metadata> {
+  const sp = await searchParams;
+  const cats = arr(sp.category).filter((c) => CATEGORIES.some((x) => x.slug === c));
+  const q = one(sp.q)?.slice(0, 80);
+  const title = q ? `Search: ${q}` : cats.length === 1 ? categoryName(cats[0]) : one(sp.tag) === "Deal" ? "Deals" : one(sp.sort) === "new" ? "New arrivals" : "All products";
+  return {
+    title,
+    description: `Browse ${title.toLowerCase()} at TradeSwift. Filter by category, price and rating.`,
+    // Filtered and searched views are not worth indexing; the clean category pages are.
+    robots: q || cats.length > 1 || one(sp.min) || one(sp.max) || one(sp.rating) || one(sp.page) ? { index: false, follow: true } : undefined,
+    alternates: { canonical: cats.length === 1 && !q ? `/products?category=${cats[0]}` : "/products" },
+  };
+}
 
 type SP = Record<string, string | string[] | undefined>;
 const arr = (v: string | string[] | undefined) => (Array.isArray(v) ? v : v ? [v] : []);
