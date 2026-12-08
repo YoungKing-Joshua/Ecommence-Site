@@ -8,6 +8,7 @@ config({ quiet: true });
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: { path: "prisma/migrations", seed: "tsx prisma/seed.ts" },
-  // DIRECT_URL (optional) is a non-pooled connection, which migrations prefer on pooled hosts such as Neon.
-  datasource: { url: process.env.DIRECT_URL || env("DATABASE_URL") },
+  // Migrations prefer a direct (non-pooled) connection on pooled hosts: DIRECT_URL, or the
+  // DATABASE_URL_UNPOOLED that the Vercel Neon integration provides. Falls back to DATABASE_URL.
+  datasource: { url: process.env.DIRECT_URL || process.env.DATABASE_URL_UNPOOLED || env("DATABASE_URL") },
 });
