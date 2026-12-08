@@ -1,5 +1,6 @@
 "use client";
 
+import { CartDrawer } from "./CartDrawer";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 export type CartItem = {
@@ -23,6 +24,9 @@ type CartCtx = {
   remove: (productId: number, size: string | null) => void;
   clear: () => void;
   sync: (fresh: { productId: number; price: number; stock: number; available: boolean }[]) => void;
+  drawerOpen: boolean;
+  openDrawer: () => void;
+  closeDrawer: () => void;
 };
 
 const Ctx = createContext<CartCtx | null>(null);
@@ -32,6 +36,9 @@ const same = (a: CartItem, id: number, size: string | null) => a.productId === i
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [ready, setReady] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const openDrawer = useCallback(() => setDrawerOpen(true), []);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
   useEffect(() => {
     try {
@@ -60,6 +67,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       return [...cur, { ...item, qty: Math.min(item.stock, qty) }];
     });
+    setDrawerOpen(true); // any Add to cart shows the cart
   }, []);
 
   const setQty = useCallback<CartCtx["setQty"]>((id, size, qty) => {
@@ -94,11 +102,19 @@ export function CartProvider({ children }: { children: ReactNode }) {
       remove,
       clear,
       sync,
+      drawerOpen,
+      openDrawer,
+      closeDrawer,
     }),
-    [items, ready, add, setQty, remove, clear, sync],
+    [items, ready, add, setQty, remove, clear, sync, drawerOpen, openDrawer, closeDrawer],
   );
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      <CartDrawer />
+    </Ctx.Provider>
+  );
 }
 
 export function useCart() {

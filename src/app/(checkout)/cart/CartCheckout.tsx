@@ -105,7 +105,7 @@ export function CartCheckout({ customer }: { customer: CheckoutCustomer }) {
           ))}
         </section>
 
-        <section className="card p-6">
+        <section id="delivery" className="card scroll-mt-4 p-6">
           <h2 className="mb-1 text-xl font-bold">Delivery details</h2>
           <p className="mb-4 text-sm text-muted">{customer ? "Signed in. Your saved details are filled in." : <>Checking out as a guest. <Link href="/account/login?next=/cart" className="text-navy underline">Log in</Link> to use your saved address.</>}</p>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
