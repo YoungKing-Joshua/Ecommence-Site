@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
@@ -22,6 +22,7 @@ type CartCtx = {
   setQty: (productId: number, size: string | null, qty: number) => void;
   remove: (productId: number, size: string | null) => void;
   clear: () => void;
+  sync: (fresh: { productId: number; price: number; stock: number; available: boolean }[]) => void;
 };
 
 const Ctx = createContext<CartCtx | null>(null);
@@ -71,6 +72,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const clear = useCallback(() => setItems([]), []);
 
+  /** Apply current server prices/stock; drop products that are gone or sold out. */
+  const sync = useCallback<CartCtx["sync"]>((fresh) => {
+    setItems((cur) =>
+      cur.flatMap((c) => {
+        const f = fresh.find((x) => x.productId === c.productId);
+        if (!f || !f.available) return [];
+        return [{ ...c, price: f.price, stock: f.stock, qty: Math.min(c.qty, f.stock) }];
+      }),
+    );
+  }, []);
+
   const value = useMemo<CartCtx>(
     () => ({
       items,
@@ -81,8 +93,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setQty,
       remove,
       clear,
+      sync,
     }),
-    [items, ready, add, setQty, remove, clear],
+    [items, ready, add, setQty, remove, clear, sync],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -93,3 +106,4 @@ export function useCart() {
   if (!c) throw new Error("useCart must be used inside CartProvider");
   return c;
 }
+
