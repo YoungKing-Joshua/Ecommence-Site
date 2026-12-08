@@ -1,7 +1,7 @@
-import { randomBytes } from "node:crypto";
 import type { Order, OrderItem } from "@/generated/prisma/client";
 import { prisma } from "./db";
 import { sendOrderEmails } from "./email";
+import { newOrderRef, normalizeRef } from "./orderref";
 import { LOW_STOCK } from "./stock";
 import { deliveryFor, discountFor, PAYMENT_METHODS } from "./money";
 
@@ -78,7 +78,7 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
         if (r.count !== 1) throw new OrderError(`${byId.get(productId)!.name} just sold out. Please update your cart.`);
       }
 
-      const ref = "TS-" + randomBytes(4).toString("hex").toUpperCase();
+      const ref = newOrderRef();
       await tx.order.create({
         data: {
           ref, name, phone, address, email, userId: input.userId ?? null,
@@ -107,7 +107,7 @@ export type { Order, OrderItem };
 
 export const ORDER_STATUSES = ["pending", "paid", "shipped", "delivered", "cancelled"] as const;
 
-export const getOrderByRef = (ref: string) => prisma.order.findUnique({ where: { ref }, include: { items: true } });
+export const getOrderByRef = (ref: string) => prisma.order.findUnique({ where: { ref: normalizeRef(ref) }, include: { items: true } });
 
 export type OrderFilter = { q?: string; status?: string };
 
@@ -131,7 +131,7 @@ export const listOrders = (f: OrderFilter = {}) =>
 
 /** Customer-facing lookup: both the order number and the phone number must match. */
 export async function findOrderForTracking(ref: string, phone: string) {
-  const o = await getOrderByRef(ref.trim().toUpperCase());
+  const o = await getOrderByRef(ref);
   const digits = (s: string) => s.replace(/\D/g, "").slice(-9); // ignore +233 / leading 0 differences
   if (!o || digits(o.phone) !== digits(phone) || digits(phone).length < 9) return null;
   return o;

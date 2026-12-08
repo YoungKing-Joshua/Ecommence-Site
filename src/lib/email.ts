@@ -45,7 +45,7 @@ function orderTable(o: OrderWithItems) {
 
 /** Customer receipt plus an alert to ADMIN_EMAIL. Fire-and-forget safe: never throws. */
 export async function sendOrderEmails(o: OrderWithItems) {
-  const track = `${siteUrl()}/track`;
+  const track = `${siteUrl()}/track?ref=${encodeURIComponent(o.ref)}`;
   const jobs: Promise<unknown>[] = [];
   if (o.email) {
     jobs.push(sendEmail({
@@ -55,7 +55,7 @@ export async function sendOrderEmails(o: OrderWithItems) {
         <p>We received your order <b>${o.ref}</b>. This is a demo store, so no payment was taken.</p>
         ${orderTable(o)}
         <p style="font-size:14px">Delivering to: ${esc(o.address)}</p>
-        <p style="font-size:14px">Track it any time at <a href="${track}">${track}</a> with your order number and phone number.</p></div>`,
+        <p style="font-size:14px">Track it any time with <a href="${track}">this link</a>. You will be asked for the phone number on the order.</p></div>`,
     }));
   }
   const admin = process.env.ADMIN_EMAIL;
