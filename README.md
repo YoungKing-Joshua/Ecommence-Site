@@ -17,7 +17,12 @@ An online store for Ghana: browse, filter, add to cart, check out, and manage pr
 - Filters (category, price range, rating, search), sorting and pagination, all stored in the URL so pages can be shared
 - Cart kept in the browser. At checkout the server ignores client prices and re-prices every line from the database, checks sizes and stock, and applies the promo code and delivery rule (free over GHS 500, otherwise GHS 25)
 - Stock is decremented atomically, so two shoppers racing for the last item cannot both get it. A test covers this
-- Admin: dashboard, create/edit/delete products, order list with status changes (cancelling returns stock)
+- Admin: dashboard (orders today, revenue, top products, low stock), create/edit/delete products with photo upload (several photos, a main one, JPG/PNG/WebP, resized to WebP, stored in Vercel Blob), searchable and filterable products and orders, order status changes (pending, paid, shipped, delivered, cancelled; cancelling returns stock), a contact-message inbox and low-stock warnings
+- Customer accounts (sign up, log in, order history, one saved address) with scrypt-hashed passwords and a signed, httpOnly, secure cookie. Guest checkout still works
+- Order confirmation email to the customer and a new-order alert to the admin through Resend. With no key set the email is logged and the order carries on
+- Reviews (stars and text, one per account per product), a wishlist (saved to the account, or in the browser for guests), "Track my order" by order number and phone
+- About, Contact (saved to the database), Delivery and returns, a custom 404, page titles and descriptions, `sitemap.xml` and `robots.txt`
+- Demo only: no payment gateway. Checkout says "Demo store. No real payments are taken."
 - Accessible by default: labelled forms, 44px touch targets, visible focus, contrast of at least 4.5:1
 
 **What I fixed after reviewing it in a browser.** I screenshotted every page at 1440px and 390px wide and compared them with the design. The desktop layout matched. Mobile did not:
@@ -46,7 +51,17 @@ I also audited all 39 placeholder photos. Twelve did not match their product (a 
 
 More shots for every page are in [`docs/screenshots`](docs/screenshots). Regenerate them with `npx tsx scripts/screenshots.ts <folder>` while the app is running on port 3100.
 
-**Honest limits.** No payment gateway is connected: card and mobile money orders are saved as `pending`. Ratings and review counts are placeholders. Product photos are temporary stock images. The admin uses one shared password.
+**Honest limits.** No payment gateway is connected: card and mobile money orders are saved as `pending`. The starting ratings and review counts are placeholders (real reviews are averaged into them). Product photos are temporary stock images. The admin uses one shared password.
+
+## Environment variables
+
+| Variable | Needed | Purpose |
+|---|---|---|
+| `DATABASE_URL` | yes | Postgres connection (set by the Neon integration on Vercel) |
+| `ADMIN_PASSWORD`, `SESSION_SECRET` | yes in production | Admin login and cookie signing (also used for customer sessions) |
+| `BLOB_READ_WRITE_TOKEN` | for photo upload | Added automatically by `vercel blob create-store`. Without it, uploads fail in production and fall back to `public/uploads` locally |
+| `RESEND_API_KEY`, `EMAIL_FROM`, `ADMIN_EMAIL` | for emails | Resend key, the verified sender, and where new-order and new-message alerts go. Any one missing means that email is only logged |
+| `NEXT_PUBLIC_SITE_URL` | optional | Canonical site URL for sitemap and links (defaults to the Vercel production URL) |
 
 ## Run it locally
 
@@ -90,7 +105,8 @@ This is how the live site was deployed, entirely from the command line. The Verc
    npm run seed
    ```
    Later deploys re-apply any new migrations automatically, because `vercel-build` runs `prisma migrate deploy`.
-5. **Deploy:**
+5. **Create the photo store** (once): `npx vercel@latest blob create-store tradeswift-photos --access public --yes --environment production --environment preview`. This adds `BLOB_READ_WRITE_TOKEN` to the project.
+6. **Deploy:**
    ```bash
    npx vercel@latest deploy --prod --yes
    ```
@@ -104,3 +120,4 @@ Notes from the real deploy:
 - Replace every placeholder photo listed in [CREDITS.md](CREDITS.md)
 - Connect a payment provider and replace the placeholder ratings
 - Replace the shared admin password with proper staff accounts
+- Set `RESEND_API_KEY`, `EMAIL_FROM` (a verified domain) and `ADMIN_EMAIL` so order emails are actually sent

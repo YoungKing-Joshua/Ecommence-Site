@@ -17,6 +17,12 @@ const APP_PAGES: [string, string][] = [
   ["products-fashion-filtered", "/products?category=fashion&sort=price-asc"],
   ["product-detail", "/products/court-classic-sneakers"],
   ["cart-empty", "/cart"],
+  ["about", "/about"],
+  ["contact", "/contact"],
+  ["delivery-and-returns", "/delivery-and-returns"],
+  ["track-order", "/track"],
+  ["account-login", "/account/login"],
+  ["not-found", "/nope"],
   ["admin-login", "/admin/login"],
 ];
 const DESIGN_PAGES: [string, string][] = ["home", "products", "product-detail", "cart-checkout"].map((n) => [n, "file:///" + path.resolve("design/screens", n + ".html").replace(/\\/g, "/")]);

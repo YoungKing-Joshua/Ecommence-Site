@@ -54,7 +54,7 @@ export function ProductBuyBox({ p, wishlist = false }: { p: Product; wishlist?: 
           <span className="min-w-8 text-center font-semibold" aria-live="polite">{qty}</span>
           <button type="button" aria-label="Increase quantity" className="h-11 w-11 text-xl" onClick={() => setQty((q) => Math.min(Math.max(1, p.stock), q + 1))}>+</button>
         </div>
-        <button type="button" disabled={soldOut} onClick={addToCart} className="btn btn-primary h-[52px] flex-[1_1_180px] text-base">
+        <button type="button" disabled={soldOut} onClick={addToCart} className="btn btn-primary h-[52px] flex-[1_1_120px] text-base">
           {soldOut ? "Sold out" : done ? "Added to cart" : "Add to cart"}
         </button>
         {wishlist && <WishlistButton productId={p.id} name={p.name} />}
