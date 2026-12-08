@@ -16,7 +16,7 @@ const TRUST = [
 export default async function Home() {
   const [trending, hero, tileImages] = await Promise.all([
     trendingProducts(6),
-    getProductBySlug("court-classic-sneakers"),
+    getProductBySlug("everyday-low-top-trainers"),
     Promise.all(TILES.map((slug) => categoryImage(slug))),
   ]);
   return (

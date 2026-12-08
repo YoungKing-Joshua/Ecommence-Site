@@ -45,7 +45,7 @@ async function main() {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflow > 0) console.log(`!! horizontal overflow ${overflow}px: ${vname} ${name}`);
       await settle(page);
-      await page.screenshot({ path: path.join(out, `${name}.${vname}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(out, `${name}.${vname}.jpg`), fullPage: true, type: "jpeg", quality: 78 });
       console.log("shot", vname, name);
     }
     if (!DESIGN) {
@@ -53,7 +53,7 @@ async function main() {
       await page.goto(base + "/products/court-classic-sneakers", { waitUntil: "networkidle" });
       await page.getByRole("button", { name: "Add to cart" }).click();
       await settle(page);
-      await page.screenshot({ path: path.join(out, `product-size-error.${vname}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(out, `product-size-error.${vname}.jpg`), fullPage: true, type: "jpeg", quality: 78 });
       await page.getByRole("button", { name: "42", exact: true }).click();
       await page.getByRole("button", { name: "Add to cart" }).click();
       await page.goto(base + "/products/roasted-coffee-beans", { waitUntil: "networkidle" });
@@ -63,7 +63,7 @@ async function main() {
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflow > 0) console.log(`!! horizontal overflow ${overflow}px: ${vname} cart`);
       await settle(page);
-      await page.screenshot({ path: path.join(out, `cart-checkout.${vname}.png`), fullPage: true });
+      await page.screenshot({ path: path.join(out, `cart-checkout.${vname}.jpg`), fullPage: true, type: "jpeg", quality: 78 });
     }
     await ctx.close();
   }

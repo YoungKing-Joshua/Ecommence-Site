@@ -1,36 +1,76 @@
 # TradeSwift
 
-Online store for Ghana (prices in GHS). Next.js (App Router), TypeScript, Tailwind CSS v4 and SQLite.
-The UI follows the reference in `design/` (kept locally, not committed).
+An online store for Ghana: browse, filter, add to cart, check out, and manage products and orders from an admin area. Prices are in GHS.
 
-The previous static HTML site lives on the `legacy` branch and is what GitHub Pages serves.
+> The original static HTML site is preserved on the [`legacy`](https://github.com/YoungKing-Joshua/Ecommence-Site/tree/legacy) branch, which GitHub Pages still serves.
 
-## Features
+## Case study
 
-- Home, product listing, product detail, cart and checkout, order confirmation
-- Filters (category, price, rating, search), sorting, pagination, all driven by the URL
-- Cart saved in the browser. The server re-prices every order from the database and checks stock and sizes
-- Free delivery over GHS 500, otherwise GHS 25. Promo code `SWIFT10` gives 10% off
-- Payment choices: mobile money, card, pay on delivery. **No payment gateway is connected yet**, orders are recorded as `pending`
-- Admin at `/admin`: dashboard, product create/edit/delete, order list with status changes (cancelling returns stock)
+**What it is.** TradeSwift started as a plain HTML/CSS/JS storefront with hard-coded products and a staff login that checked a public JSON file. I rebuilt it as a real application: a catalogue in a database, a cart that cannot be tricked into the wrong price, orders that reduce stock, and a password-protected admin. The visual design follows a reference set of four screens (home, products, product detail, cart and checkout).
 
-## Run it
+**Stack.** Next.js 16 (App Router, server components and server actions), TypeScript, Tailwind CSS v4, PostgreSQL through Prisma 7. Deployable on Vercel.
+
+**Key features**
+- Home, product listing, product detail, combined cart and checkout, order confirmation
+- Filters (category, price range, rating, search), sorting and pagination, all stored in the URL so pages can be shared
+- Cart kept in the browser. At checkout the server ignores client prices and re-prices every line from the database, checks sizes and stock, and applies the promo code and delivery rule (free over GHS 500, otherwise GHS 25)
+- Stock is decremented atomically, so two shoppers racing for the last item cannot both get it. A test covers this
+- Admin: dashboard, create/edit/delete products, order list with status changes (cancelling returns stock)
+- Accessible by default: labelled forms, 44px touch targets, visible focus, contrast of at least 4.5:1
+
+**What I fixed after reviewing it in a browser.** I screenshotted every page at 1440px and 390px wide and compared them with the design. The desktop layout matched. Mobile did not:
+
+| Problem found | Fix |
+|---|---|
+| Cart icon and Admin button dropped onto their own row under the search box | Logo, cart and Admin share the first row, search sits below |
+| One giant product card per row, so the home page was about 5,800px tall | Two-column grids on phones, smaller card images |
+| The filter sidebar pushed the products far down the page | Filters sit behind a toggle on small screens |
+| Cart lines took three rows each | Image and name side by side, quantity and total beneath |
+| Product photo was cropped on the detail page | Photo is shown whole |
+
+I also audited all 39 placeholder photos. Twelve did not match their product (a supercar for a family sedan, a stranger's portrait for a polo shirt, a bedroom for an air conditioner) and were replaced; in five of those the product was renamed to match the only suitable photo (for example the Ankara dress became Ankara fabric). Two more products were renamed without a new photo. See [CREDITS.md](CREDITS.md).
+
+**Before and after** (the "before" column is the first build, the "after" column is the current one)
+
+| | Before | After |
+|---|---|---|
+| Home, desktop | ![Home before, desktop](docs/screenshots/before/home.desktop.jpg) | ![Home after, desktop](docs/screenshots/after/home.desktop.jpg) |
+
+| | Before | After |
+|---|---|---|
+| Home, mobile | ![Home before, mobile](docs/screenshots/before/home.mobile.jpg) | ![Home after, mobile](docs/screenshots/after/home.mobile.jpg) |
+| Products, mobile | ![Products before, mobile](docs/screenshots/before/products.mobile.jpg) | ![Products after, mobile](docs/screenshots/after/products.mobile.jpg) |
+| Cart and checkout, mobile | ![Cart before, mobile](docs/screenshots/before/cart-checkout.mobile.jpg) | ![Cart after, mobile](docs/screenshots/after/cart-checkout.mobile.jpg) |
+
+More shots for every page are in [`docs/screenshots`](docs/screenshots). Regenerate them with `npx tsx scripts/screenshots.ts <folder>` while the app is running on port 3100.
+
+**Honest limits.** No payment gateway is connected: card and mobile money orders are saved as `pending`. Ratings and review counts are placeholders. Product photos are temporary stock images. The admin uses one shared password.
+
+## Run it locally
 
 ```bash
 npm install
-cp .env.example .env.local   # set ADMIN_PASSWORD and SESSION_SECRET
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local     # set DATABASE_URL, ADMIN_PASSWORD, SESSION_SECRET
+npx prisma dev -d -n tradeswift   # optional: local Postgres, no Docker (prints a URL for DATABASE_URL)
+npx prisma migrate deploy      # create the tables
+npm run seed                   # 39 demo products (add -- --reset to wipe products and orders first)
+npm run dev                    # http://localhost:3000, admin at /admin
 ```
 
-The SQLite database is created at `data/tradeswift.db` on first run and seeded with 39 products.
-Delete that file to reseed. Set `DATABASE_PATH` to store it elsewhere.
-
-Other scripts: `npm run build`, `npm start`, `npm test` (pricing and stock rules), `npm run lint` (type check),
+Scripts: `npm test` (pricing, stock and concurrency checks on a throwaway Postgres schema), `npm run lint` (type check),
 `npm run images` (re-download placeholder photos, needs `PIXABAY_API_KEY`).
+
+## Deploy on Vercel
+
+1. Create a Postgres database (for example Neon through the Vercel Marketplace).
+2. In the Vercel project set `DATABASE_URL` (the pooled URL), optionally `DIRECT_URL` (non-pooled, used for migrations), `ADMIN_PASSWORD` and `SESSION_SECRET`. The app refuses to start in production without the last two.
+3. Deploy. `vercel-build` generates the Prisma client, applies migrations and builds.
+4. Seed once from your machine: `DATABASE_URL=<production url> npm run seed`.
+
+Admin login throttling is kept in memory, so on serverless it only slows attacks per instance. Put a rate limit in front of `/admin/login` for a real launch.
 
 ## Before going live
 
-- Replace every placeholder photo. They are listed in [CREDITS.md](CREDITS.md)
-- Set strong `ADMIN_PASSWORD` and `SESSION_SECRET` in the host environment (the app refuses to start in production without them)
-- Run on a host with a persistent disk, since SQLite is a local file (not serverless platforms)
-- Connect a real payment provider and replace the placeholder ratings and review counts
+- Replace every placeholder photo listed in [CREDITS.md](CREDITS.md)
+- Connect a payment provider and replace the placeholder ratings
+- Replace the shared admin password with proper staff accounts
