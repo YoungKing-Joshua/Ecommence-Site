@@ -1,4 +1,4 @@
-﻿export type Category = { slug: string; name: string };
+export type Category = { slug: string; name: string };
 
 export const CATEGORIES: Category[] = [
   { slug: "real-estate", name: "Real estate" },

@@ -1,4 +1,4 @@
-﻿# Image credits
+# Image credits
 
 > **PLACEHOLDERS.** Every image listed here is a temporary stock photo from Pixabay
 > (or picsum.photos where Pixabay was unavailable), used under their licences.

@@ -1,4 +1,4 @@
-﻿// Downloads temporary placeholder photos (Pixabay) into public/images/products,
+// Downloads temporary placeholder photos (Pixabay) into public/images/products,
 // resized to 800px wide, and writes CREDITS.md. Falls back to picsum.photos
 // per image if the key is missing or a request fails.
 // Usage: PIXABAY_API_KEY=... npm run images [-- --force]
