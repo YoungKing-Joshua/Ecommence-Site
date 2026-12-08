@@ -34,8 +34,8 @@ export function Header({ minimal = false, customerName = null }: { minimal?: boo
           <nav aria-label="Main" className="order-3 hidden gap-6 text-[15px] font-medium lg:flex">
             <Link href="/products?tag=Deal">Deals</Link>
             <Link href="/products?sort=new">New arrivals</Link>
-            <Link href="/#about">About us</Link>
-            <Link href="/#contact">Contact</Link>
+            <Link href="/about">About us</Link>
+            <Link href="/contact">Contact</Link>
           </nav>
         )}
         <div className="order-2 ml-auto flex items-center gap-1 md:order-4 md:ml-0">

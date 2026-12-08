@@ -53,7 +53,7 @@ export default async function Home() {
 
       <NewArrivals items={arrivals.map((p) => ({ slug: p.slug, name: p.name, price: formatGHS(p.price), image: p.image, alt: p.imageAlt }))} />
 
-      <section id="about" className="wrap mt-14 scroll-mt-4">
+      <section className="wrap mt-14">
         <div className="card grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4 p-7">
           {TRUST.map((t) => (
             <div key={t.title} className="flex flex-col gap-1">
