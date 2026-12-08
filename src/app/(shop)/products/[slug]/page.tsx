@@ -34,7 +34,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
         <div className="flex min-w-0 flex-[1_1_400px] flex-col gap-[18px]">
           <div>
-            {save > 0 ? <span className="text-[13px] font-semibold text-accent">Deal</span> : p.tag === "New" ? <span className="text-[13px] font-semibold text-accent">New arrival</span> : null}
+            {save > 0 ? <span className="text-[13px] font-semibold text-navy">Deal</span> : p.tag === "New" ? <span className="text-[13px] font-semibold text-navy">New arrival</span> : null}
             <h1 className="mb-1.5 mt-1 text-[32px] font-bold leading-tight tracking-tight">{p.name}</h1>
             <div className="text-sm text-muted"><Rating p={p} /> · {stockLabel}</div>
           </div>

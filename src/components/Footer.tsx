@@ -27,7 +27,7 @@ const SOCIAL = [
 
 export function Footer() {
   return (
-    <footer id="contact" className="mt-16 bg-navy text-[#C7CEF2]">
+    <footer id="contact" className="mt-16 bg-footer text-[#CBD5E1]">
       <div className="wrap grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-8 pb-7 pt-12 text-sm leading-loose">
         <div>
           <div className="mb-2 text-xl font-bold text-white">TradeSwift</div>
@@ -53,7 +53,7 @@ export function Footer() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`TradeSwift on ${s.name}`}
-                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[#2B3B8F] text-[#C7CEF2] transition-colors hover:border-white hover:bg-white/10 hover:text-white"
+                  className="flex h-11 w-11 items-center justify-center rounded-full border border-[#334155] text-[#CBD5E1] transition-colors hover:border-white hover:bg-white/10 hover:text-white"
                 >
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{s.icon}</svg>
                 </a>
@@ -62,7 +62,7 @@ export function Footer() {
           </ul>
         </div>
       </div>
-      <div className="border-t border-[#2B3B8F] p-4 text-center text-[13px]">
+      <div className="border-t border-[#334155] p-4 text-center text-[13px]">
         © {new Date().getFullYear()} TradeSwift. All rights reserved.
         <span aria-hidden="true"> · </span>
         <Link href="/admin" className="inline-flex min-h-11 items-center underline-offset-2 hover:text-white hover:underline">Staff login</Link>

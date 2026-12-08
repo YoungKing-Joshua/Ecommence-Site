@@ -21,7 +21,7 @@ export function ProductCard({ p, showCategory = false, imageHeight = "h-[150px] 
       <Link href={`/products/${p.slug}`} className={`relative block bg-tint ${imageHeight}`} aria-label={p.name}>
         <ProductImage p={p} />
         {badge && (
-          <span className={`absolute left-2.5 top-2.5 rounded-md px-2.5 py-1 text-xs font-semibold text-white ${badge.tone === "out" ? "bg-gray-800" : badge.tone === "sale" ? "bg-accent" : "bg-navy"}`}>
+          <span className={`absolute left-2.5 top-2.5 rounded-md px-2.5 py-1 text-xs font-semibold text-white ${badge.tone === "out" ? "bg-gray-800" : badge.tone === "sale" || badge.tone === "new" ? "bg-accent" : "bg-navy"}`}>
             {badge.label}
           </span>
         )}

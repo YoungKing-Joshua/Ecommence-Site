@@ -5,7 +5,7 @@ import { CartBadge } from "./CartBadge";
 export function Logo({ className = "" }: { className?: string }) {
   return (
     <Link href="/" className={`text-2xl font-bold tracking-tight text-navy hover:text-navy ${className}`}>
-      Trade<span className="text-accent">Swift</span>
+      Trade<span className="text-brand">Swift</span>
     </Link>
   );
 }
