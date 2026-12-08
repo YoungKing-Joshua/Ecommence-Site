@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 export type Arrival = { slug: string; name: string; price: string; image: string; alt: string };
 
 const Chevron = ({ d }: { d: string }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#26366F" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-navy)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
 
 const ARROW = "flex h-11 w-11 items-center justify-center rounded-full border border-gray-300 bg-white hover:bg-tint disabled:opacity-40";
@@ -47,7 +47,7 @@ export function NewArrivals({ items }: { items: Arrival[] }) {
             </div>
             <div className="flex items-center justify-between gap-3 px-4 pb-4 pt-3.5">
               <span className="text-[15px] font-semibold leading-snug text-white">{a.name}</span>
-              <span className="whitespace-nowrap text-base font-bold text-[#DDE3FA]">{a.price}</span>
+              <span className="whitespace-nowrap text-base font-bold text-blue-pale">{a.price}</span>
             </div>
           </Link>
         ))}

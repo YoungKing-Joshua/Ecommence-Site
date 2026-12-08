@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 export type Slide = { img: string; alt: string; kicker: string; title: string; text: string; cta: string; href: string };
 
 const Chevron = ({ d }: { d: string }) => (
-  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#26366F" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--color-navy)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
 
 /** Full-width hero: auto-advances every 5.5s, pauses on hover/focus, arrows and dots. */
@@ -30,7 +30,7 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
       onMouseLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
-      className="relative h-[460px] w-full overflow-hidden bg-gray-800 sm:h-[500px]"
+      className="group relative h-[460px] w-full overflow-hidden bg-gray-800 sm:h-[500px]"
     >
       <div className="flex h-full transition-transform duration-700 ease-out motion-reduce:transition-none" style={{ width: `${n * 100}%`, transform: `translateX(-${(100 / n) * i}%)` }}>
         {slides.map((s, k) => (
@@ -49,8 +49,8 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
           </div>
         ))}
       </div>
-      <button type="button" onClick={() => go(i - 1)} aria-label="Previous slide" className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 hover:bg-white sm:left-4"><Chevron d="M15 5l-7 7 7 7" /></button>
-      <button type="button" onClick={() => go(i + 1)} aria-label="Next slide" className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 hover:bg-white sm:right-4"><Chevron d="M9 5l7 7-7 7" /></button>
+      <button type="button" onClick={() => go(i - 1)} aria-label="Previous slide" className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 opacity-0 transition-opacity duration-200 hover:bg-white focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:hidden sm:left-4"><Chevron d="M15 5l-7 7 7 7" /></button>
+      <button type="button" onClick={() => go(i + 1)} aria-label="Next slide" className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/90 opacity-0 transition-opacity duration-200 hover:bg-white focus-visible:opacity-100 group-hover:opacity-100 [@media(hover:none)]:hidden sm:right-4"><Chevron d="M9 5l7 7-7 7" /></button>
       <div className="absolute inset-x-0 bottom-1 flex justify-center">
         {slides.map((s, k) => (
           <button key={s.img} type="button" onClick={() => go(k)} aria-label={`Go to slide ${k + 1}`} aria-current={k === i} className="flex h-11 w-8 items-center justify-center">

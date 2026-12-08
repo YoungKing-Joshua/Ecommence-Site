@@ -1,11 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: #26366f;
-  --color-navy-soft: #2f4080;
-  --color-brand: #5b6db5;
-  --color-link: #4a5ca8;
+  --color-navy: #1e3a8a; /* brand navy */
+  --color-navy-soft: #2f4fa8; /* card blue */
+  --color-brand: #6b86d6;
+  --color-link: #2f4fa8;
   --color-footer: #1e293b;
+  --color-blue-light: #c7d2f2;
+  --color-blue-pale: #dde5fa;
   --color-accent: #c2410c;
   --color-accent-dark: #9a3412;
   --color-ink: #111827;

@@ -14,7 +14,7 @@ const PATHS: Record<string, React.ReactNode> = {
 
 export function CategoryIcon({ slug }: { slug: string }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C7CEF2" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--color-blue-light)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="flex-none">
       {PATHS[slug] ?? <circle cx="12" cy="12" r="8" />}
     </svg>
   );
