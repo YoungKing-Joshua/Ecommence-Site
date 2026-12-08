@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { QUICK_LINKS } from "@/lib/categories";
+import { CATEGORIES, QUICK_LINKS } from "@/lib/categories";
 import { CartBadge } from "./CartBadge";
+import { MoreMenu } from "./MoreMenu";
 import { WishlistCount } from "./WishlistButton";
 
 export function Logo({ className = "" }: { className?: string }) {
@@ -52,12 +53,23 @@ export function Header({ minimal = false, customerName = null }: { minimal?: boo
       </div>
       {!minimal && (
         <div className="border-t border-[#F0F1F5]">
-          <nav aria-label="Categories" className="wrap flex items-center gap-7 overflow-x-auto whitespace-nowrap text-sm text-gray-700">
+          {/* Desktop: five quick links plus a More menu. Phones: every category in one scrollable row. */}
+          <nav aria-label="Categories" className="wrap hidden items-center gap-7 text-sm text-gray-700 lg:flex">
             <Link href="/#categories" className="flex min-h-11 items-center gap-2 font-semibold text-navy">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
               All categories
             </Link>
             {QUICK_LINKS.map((c) => (
+              <Link key={c.slug} href={`/products?category=${c.slug}`} className="flex min-h-11 items-center">{c.name}</Link>
+            ))}
+            <MoreMenu items={CATEGORIES.filter((c) => !QUICK_LINKS.includes(c))} />
+          </nav>
+          <nav aria-label="Categories" className="wrap flex items-center gap-7 overflow-x-auto whitespace-nowrap text-sm text-gray-700 lg:hidden">
+            <Link href="/#categories" className="flex min-h-11 items-center gap-2 font-semibold text-navy">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+              All categories
+            </Link>
+            {CATEGORIES.map((c) => (
               <Link key={c.slug} href={`/products?category=${c.slug}`} className="flex min-h-11 items-center">{c.name}</Link>
             ))}
           </nav>

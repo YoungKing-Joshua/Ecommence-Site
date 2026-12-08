@@ -118,6 +118,17 @@ async function main() {
     const stored = (await prisma.adminCredential.findUnique({ where: { id: 1 } }))!.passwordHash;
     assert.ok(stored.startsWith("scrypt$") && !stored.includes("a-new-admin-password"), "admin password stored only as a hash");
 
+    // --- enquiries and new arrivals ---
+    const house = await prisma.product.findFirst({ where: { category: "real-estate" } });
+    assert.ok(house, "seed has a real estate listing");
+    const rh = await placeOrder({ ...person, lines: [{ productId: house!.id, size: null, qty: 1 }] });
+    assert.ok(!rh.ok && /enquiry/i.test(rh.error), "real estate cannot be ordered through the cart");
+    const { newArrivals, trendingProducts } = await import("../src/lib/products");
+    const trend = await trendingProducts(8);
+    const arrivals = await newArrivals(8, trend.map((p) => p.id));
+    assert.equal(arrivals.length, 8, "new arrivals fills 8");
+    assert.ok(arrivals.every((a) => !trend.some((t) => t.id === a.id)), "new arrivals skip trending products");
+
     console.log("all checks passed");
   } finally {
     await prisma.$disconnect();
