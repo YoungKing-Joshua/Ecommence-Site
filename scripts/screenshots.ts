@@ -23,6 +23,15 @@ const DESIGN_PAGES: [string, string][] = ["home", "products", "product-detail", 
 
 const VIEWPORTS = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } };
 
+async function settle(page: import("playwright-core").Page) {
+  // Scroll through the page so lazy-loaded images load before a full-page shot.
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 500) { window.scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForTimeout(300);
+}
+
 async function main() {
   const exe = ["C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "C:/Program Files/Google/Chrome/Application/chrome.exe"].find(fs.existsSync);
   const browser = await chromium.launch({ executablePath: exe, headless: true });
@@ -35,6 +44,7 @@ async function main() {
       await page.waitForTimeout(DESIGN ? 1500 : 400);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflow > 0) console.log(`!! horizontal overflow ${overflow}px: ${vname} ${name}`);
+      await settle(page);
       await page.screenshot({ path: path.join(out, `${name}.${vname}.png`), fullPage: true });
       console.log("shot", vname, name);
     }
@@ -42,6 +52,7 @@ async function main() {
       // Cart with items + checkout, and a size-error state.
       await page.goto(base + "/products/court-classic-sneakers", { waitUntil: "networkidle" });
       await page.getByRole("button", { name: "Add to cart" }).click();
+      await settle(page);
       await page.screenshot({ path: path.join(out, `product-size-error.${vname}.png`), fullPage: true });
       await page.getByRole("button", { name: "42", exact: true }).click();
       await page.getByRole("button", { name: "Add to cart" }).click();
@@ -51,6 +62,7 @@ async function main() {
       await page.waitForTimeout(600);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       if (overflow > 0) console.log(`!! horizontal overflow ${overflow}px: ${vname} cart`);
+      await settle(page);
       await page.screenshot({ path: path.join(out, `cart-checkout.${vname}.png`), fullPage: true });
     }
     await ctx.close();

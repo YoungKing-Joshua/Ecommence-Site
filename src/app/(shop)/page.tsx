@@ -43,15 +43,15 @@ export default function Home() {
           <h2 className="text-[26px] font-bold tracking-tight">Shop by category</h2>
           <Link href="/products" className="text-[15px] font-medium text-navy">View all</Link>
         </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:gap-4">
           {TILES.map((slug) => {
             const name = CATEGORIES.find((c) => c.slug === slug)!.name;
             const img = categoryImage(slug);
             return (
-              <Link key={slug} href={`/products?category=${slug}`} className="relative block h-[220px] overflow-hidden rounded-card bg-navy-soft">
+              <Link key={slug} href={`/products?category=${slug}`} className="relative block h-[150px] overflow-hidden sm:h-[220px] rounded-card bg-navy-soft">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {img && <img src={img} alt="" className="block h-full w-full object-cover" />}
-                <div className="absolute inset-x-0 bottom-0 bg-navy/75 px-4 pb-3.5 pt-10 text-base font-semibold text-white">{name}</div>
+                <div className="absolute inset-x-0 bottom-0 bg-navy/75 px-3 pb-3 pt-8 text-sm font-semibold text-white sm:px-4 sm:pb-3.5 sm:pt-10 sm:text-base">{name}</div>
               </Link>
             );
           })}
@@ -63,8 +63,8 @@ export default function Home() {
           <h2 className="text-[26px] font-bold tracking-tight">Trending now</h2>
           <Link href="/products?sort=rating" className="text-[15px] font-medium text-navy">See more</Link>
         </div>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-5">
-          {trending.map((p) => <ProductCard key={p.id} p={p} showCategory imageHeight="h-[210px]" />)}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] sm:gap-5">
+          {trending.map((p) => <ProductCard key={p.id} p={p} showCategory imageHeight="h-[150px] sm:h-[210px]" />)}
         </div>
       </section>
 

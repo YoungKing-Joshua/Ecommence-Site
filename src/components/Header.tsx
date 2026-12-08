@@ -13,9 +13,9 @@ export function Logo({ className = "" }: { className?: string }) {
 export function Header({ minimal = false }: { minimal?: boolean }) {
   return (
     <header className="border-b border-line bg-white">
-      <div className="wrap flex flex-wrap items-center gap-x-8 gap-y-4 py-4">
-        <Logo />
-        <form action="/products" className="flex min-w-0 flex-[1_1_320px]" role="search">
+      <div className="wrap flex flex-wrap items-center gap-x-8 gap-y-3 py-4">
+        <Logo className="order-1" />
+        <form action="/products" className="order-3 flex min-w-0 basis-full md:order-2 md:basis-0 md:flex-[1_1_320px]" role="search">
           <label htmlFor="q" className="sr-only">Search products</label>
           <input
             id="q"
@@ -30,14 +30,14 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
           </button>
         </form>
         {!minimal && (
-          <nav aria-label="Main" className="hidden gap-6 text-[15px] font-medium lg:flex">
+          <nav aria-label="Main" className="order-3 hidden gap-6 text-[15px] font-medium lg:flex">
             <Link href="/products">Categories</Link>
             <Link href="/products?tag=Deal">Deals</Link>
             <Link href="/products?sort=new">New arrivals</Link>
             <Link href="/#contact">Contact</Link>
           </nav>
         )}
-        <div className="flex items-center gap-3">
+        <div className="order-2 ml-auto flex items-center gap-3 md:order-4 md:ml-0">
           <CartBadge />
           <Link href="/admin" className="btn btn-navy hover:text-white">Admin</Link>
         </div>

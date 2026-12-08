@@ -83,12 +83,12 @@ export function CartCheckout() {
       <div className="flex min-w-0 flex-[1_1_620px] flex-col gap-5">
         <section className="card" aria-label="Cart items">
           {items.map((it) => (
-            <div key={`${it.productId}-${it.size}`} className="flex flex-wrap items-center gap-4 border-b border-[#F0F1F5] px-5 py-4 last:border-b-0">
+            <div key={`${it.productId}-${it.size}`} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#F0F1F5] px-4 py-4 last:border-b-0 sm:px-5">
               <Link href={`/products/${it.slug}`} className="h-[88px] w-[88px] flex-none overflow-hidden rounded-control bg-tint">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 {it.image && <img src={it.image} alt={it.name} className="block h-full w-full object-cover" />}
               </Link>
-              <div className="min-w-0 flex-[1_1_200px]">
+              <div className="min-w-0 flex-[1_1_140px]">
                 <div className="text-base font-semibold">{it.name}</div>
                 <div className="mt-0.5 text-[13px] text-muted">{it.size ? `Size ${it.size} · ` : ""}{formatGHS(it.price)} each</div>
                 <button type="button" onClick={() => cart.remove(it.productId, it.size)} className="mt-1 flex min-h-11 items-center text-[13px] text-navy underline">Remove</button>
@@ -98,7 +98,7 @@ export function CartCheckout() {
                 <span className="min-w-7 text-center font-semibold">{it.qty}</span>
                 <button type="button" aria-label={`Increase quantity of ${it.name}`} className="h-11 w-10 text-lg" disabled={it.qty >= it.stock} onClick={() => cart.setQty(it.productId, it.size, it.qty + 1)}>+</button>
               </div>
-              <div className="min-w-24 text-right text-[17px] font-bold text-navy">{formatGHS(it.price * it.qty)}</div>
+              <div className="ml-auto min-w-24 text-right text-[17px] font-bold text-navy">{formatGHS(it.price * it.qty)}</div>
             </div>
           ))}
         </section>

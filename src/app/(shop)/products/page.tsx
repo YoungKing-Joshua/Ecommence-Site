@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { FilterPanel } from "@/components/FilterPanel";
 import { ProductCard } from "@/components/ProductCard";
 import { CATEGORIES, categoryName } from "@/lib/categories";
 import { listProducts, PAGE_SIZE, type Sort } from "@/lib/products";
@@ -70,7 +71,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
       </div>
 
       <div className="flex flex-wrap items-start gap-6">
-        <form action="/products" className="card flex min-w-[220px] flex-[0_0_240px] flex-col gap-[22px] p-5">
+        <FilterPanel activeCount={categories.length + (min != null || max != null ? 1 : 0) + (minRating ? 1 : 0)}>
+        <form action="/products" className="card flex flex-col gap-[22px] p-5">
           {q && <input type="hidden" name="q" value={q} />}
           {tag && <input type="hidden" name="tag" value={tag} />}
           {sort !== "featured" && <input type="hidden" name="sort" value={sort} />}
@@ -105,8 +107,9 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
             </label>
           </fieldset>
           <button className="btn btn-navy w-full">Apply filters</button>
-          <Link href="/products" className="-mt-3 text-center text-sm text-navy underline">Clear all</Link>
+          <Link href="/products" className="-mt-3 flex min-h-11 items-center justify-center text-sm text-navy underline">Clear all</Link>
         </form>
+        </FilterPanel>
 
         <section className="min-w-0 flex-[1_1_600px]" aria-live="polite">
           <div className="mb-3.5 text-sm text-muted">{total === 0 ? "No products found" : `Showing ${from}-${to} of ${total} products`}</div>
@@ -116,7 +119,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
               <Link href="/products" className="btn btn-navy">Clear filters</Link>
             </div>
           ) : (
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] sm:gap-5">
               {items.map((p) => <ProductCard key={p.id} p={p} />)}
             </div>
           )}

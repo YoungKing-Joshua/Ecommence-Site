@@ -28,7 +28,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </nav>
       <div className="flex flex-wrap items-start gap-10">
         <div className="flex min-w-0 flex-[1_1_440px] flex-col gap-3">
-          <div className="h-[320px] overflow-hidden rounded-card bg-tint sm:h-[520px]"><ProductImage p={p} /></div>
+          <div className="h-[300px] overflow-hidden rounded-card border border-line bg-white sm:h-[520px]"><ProductImage p={p} contain /></div>
         </div>
 
         <div className="flex min-w-0 flex-[1_1_400px] flex-col gap-[18px]">
@@ -61,10 +61,10 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       {related.length > 0 && (
         <section className="mt-14">
           <h2 className="mb-5 text-2xl font-bold tracking-tight">You may also like</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))] sm:gap-5">
             {related.map((r) => (
               <Link key={r.id} href={`/products/${r.slug}`} className="card block overflow-hidden text-ink">
-                <div className="h-[180px] bg-tint"><ProductImage p={r} /></div>
+                <div className="h-[130px] bg-tint sm:h-[180px]"><ProductImage p={r} /></div>
                 <div className="px-4 py-3.5">
                   <div className="text-[15px] font-semibold">{r.name}</div>
                   <div className="mt-1.5 text-[17px] font-bold text-navy">{formatGHS(r.price)}</div>
