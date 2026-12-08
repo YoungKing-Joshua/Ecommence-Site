@@ -1,0 +1,314 @@
+﻿{
+    "two-bedroom-house":  {
+                              "file":  "two-bedroom-house.jpg",
+                              "subject":  "Two bedroom house",
+                              "source":  "pixabay",
+                              "pageUrl":  "https://pixabay.com/photos/cubic-house-architecture-house-6566412/",
+                              "user":  "3345557",
+                              "query":  "modern house exterior"
+                          },
+    "three-storey-apartment-block":  {
+                                         "file":  "three-storey-apartment-block.jpg",
+                                         "subject":  "Three storey apartment block",
+                                         "source":  "pixabay",
+                                         "pageUrl":  "https://pixabay.com/photos/apartments-architecture-balconies-1845884/",
+                                         "user":  "Pexels",
+                                         "query":  "apartment building"
+                                     },
+    "serviced-office-space":  {
+                                  "file":  "serviced-office-space.jpg",
+                                  "subject":  "Serviced office space",
+                                  "source":  "pixabay",
+                                  "pageUrl":  "https://pixabay.com/photos/glass-facade-building-architecture-8016589/",
+                                  "user":  "ChiemSeherin",
+                                  "query":  "office building glass"
+                              },
+    "residential-plot":  {
+                             "file":  "residential-plot.jpg",
+                             "subject":  "Residential plot, half acre",
+                             "source":  "pixabay",
+                             "pageUrl":  "https://pixabay.com/photos/countryside-tree-field-grass-1846774/",
+                             "user":  "Pexels",
+                             "query":  "green land field"
+                         },
+    "compact-family-sedan":  {
+                                 "file":  "compact-family-sedan.jpg",
+                                 "subject":  "Compact family sedan",
+                                 "source":  "pixabay",
+                                 "pageUrl":  "https://pixabay.com/photos/car-auto-sports-car-luxury-car-2209439/",
+                                 "user":  "Mysticsartdesign",
+                                 "query":  "silver sedan car"
+                             },
+    "family-suv":  {
+                       "file":  "family-suv.jpg",
+                       "subject":  "Seven seat family SUV",
+                       "source":  "pixabay",
+                       "pageUrl":  "https://pixabay.com/photos/bmw-suv-auto-fog-autumn-1216469/",
+                       "user":  "Riedelmeier",
+                       "query":  "suv car"
+                   },
+    "commuter-motorbike":  {
+                               "file":  "commuter-motorbike.jpg",
+                               "subject":  "Commuter motorbike 150cc",
+                               "source":  "pixabay",
+                               "pageUrl":  "https://pixabay.com/photos/bike-honda-motorbike-motorcycle-1836962/",
+                               "user":  "Pexels",
+                               "query":  "motorcycle"
+                           },
+    "all-season-tyres":  {
+                             "file":  "all-season-tyres.jpg",
+                             "subject":  "All season tyres, set of four",
+                             "source":  "pixabay",
+                             "pageUrl":  "https://pixabay.com/photos/pile-tires-rubber-stacked-used-1868894/",
+                             "user":  "Pexels",
+                             "query":  "car tyre"
+                         },
+    "court-classic-sneakers":  {
+                                   "file":  "court-classic-sneakers.jpg",
+                                   "subject":  "Court classic sneakers",
+                                   "source":  "pixabay",
+                                   "pageUrl":  "https://pixabay.com/photos/jogging-run-sport-jog-sporty-race-2343558/",
+                                   "user":  "kinkate",
+                                   "query":  "sneakers shoes"
+                               },
+    "everyday-low-top-trainers":  {
+                                      "file":  "everyday-low-top-trainers.jpg",
+                                      "subject":  "Everyday low-top trainers",
+                                      "source":  "pixabay",
+                                      "pageUrl":  "https://pixabay.com/photos/nike-air-force-manilla-street-shoot-5126389/",
+                                      "user":  "Justcreativestock",
+                                      "query":  "white trainers"
+                                  },
+    "cotton-polo-shirt":  {
+                              "file":  "cotton-polo-shirt.jpg",
+                              "subject":  "Cotton polo shirt",
+                              "source":  "pixabay",
+                              "pageUrl":  "https://pixabay.com/photos/adult-casual-caucasian-glasses-1851571/",
+                              "user":  "Pexels",
+                              "query":  "polo shirt"
+                          },
+    "slim-fit-chinos":  {
+                            "file":  "slim-fit-chinos.jpg",
+                            "subject":  "Slim fit chinos",
+                            "source":  "pixabay",
+                            "pageUrl":  "https://pixabay.com/photos/jeans-pants-clothing-blue-fashion-5394561/",
+                            "user":  "Kranich17",
+                            "query":  "folded trousers"
+                        },
+    "ankara-print-dress":  {
+                               "file":  "ankara-print-dress.jpg",
+                               "subject":  "Ankara print dress",
+                               "source":  "pixabay",
+                               "pageUrl":  "https://pixabay.com/photos/african-print-ankara-ghana-textile-1016295/",
+                               "user":  "dodmichaela",
+                               "query":  "african print fabric"
+                           },
+    "leather-handbag":  {
+                            "file":  "leather-handbag.jpg",
+                            "subject":  "Leather handbag",
+                            "source":  "pixabay",
+                            "pageUrl":  "https://pixabay.com/photos/pocket-leather-goods-purse-notebook-1565402/",
+                            "user":  "LUM3N",
+                            "query":  "leather handbag"
+                        },
+    "running-shorts":  {
+                           "file":  "running-shorts.jpg",
+                           "subject":  "Quick-dry running shorts",
+                           "source":  "pixabay",
+                           "pageUrl":  "https://pixabay.com/photos/new-york-woman-hot-lady-girl-2175847/",
+                           "user":  "hamperium",
+                           "query":  "sports shorts clothing"
+                       },
+    "55-inch-smart-tv":  {
+                             "file":  "55-inch-smart-tv.jpg",
+                             "subject":  "55 inch smart TV",
+                             "source":  "pixabay",
+                             "pageUrl":  "https://pixabay.com/photos/furniture-living-room-modern-998265/",
+                             "user":  "newhouse",
+                             "query":  "television living room"
+                         },
+    "wireless-headphones":  {
+                                "file":  "wireless-headphones.jpg",
+                                "subject":  "Wireless headphones",
+                                "source":  "pixabay",
+                                "pageUrl":  "https://pixabay.com/photos/headphones-music-audio-3683983/",
+                                "user":  "HOerwin56",
+                                "query":  "headphones"
+                            },
+    "android-smartphone":  {
+                               "file":  "android-smartphone.jpg",
+                               "subject":  "Android smartphone 128GB",
+                               "source":  "pixabay",
+                               "pageUrl":  "https://pixabay.com/photos/hands-phone-smartphone-electronics-1851218/",
+                               "user":  "Pexels",
+                               "query":  "smartphone"
+                           },
+    "everyday-laptop":  {
+                            "file":  "everyday-laptop.jpg",
+                            "subject":  "Everyday laptop 15 inch",
+                            "source":  "pixabay",
+                            "pageUrl":  "https://pixabay.com/photos/student-typing-keyboard-text-849825/",
+                            "user":  "StartupStockPhotos",
+                            "query":  "laptop computer"
+                        },
+    "bluetooth-speaker":  {
+                              "file":  "bluetooth-speaker.jpg",
+                              "subject":  "Portable Bluetooth speaker",
+                              "source":  "pixabay",
+                              "pageUrl":  "https://pixabay.com/photos/speaker-marshall-chair-home-sound-5115559/",
+                              "user":  "minhthai0105",
+                              "query":  "bluetooth speaker"
+                          },
+    "split-air-conditioner":  {
+                                  "file":  "split-air-conditioner.jpg",
+                                  "subject":  "Split air conditioner 1.5 HP",
+                                  "source":  "pixabay",
+                                  "pageUrl":  "https://pixabay.com/photos/bedroom-interior-design-furniture-6778193/",
+                                  "user":  "23555986",
+                                  "query":  "air conditioner"
+                              },
+    "three-seater-sofa":  {
+                              "file":  "three-seater-sofa.jpg",
+                              "subject":  "Three seater sofa",
+                              "source":  "pixabay",
+                              "pageUrl":  "https://pixabay.com/photos/living-room-chair-sofa-couch-home-2155376/",
+                              "user":  "ErikaWittlieb",
+                              "query":  "grey sofa"
+                          },
+    "countertop-blender":  {
+                               "file":  "countertop-blender.jpg",
+                               "subject":  "Countertop blender",
+                               "source":  "pixabay",
+                               "pageUrl":  "https://pixabay.com/photos/blender-mixer-juicer-food-processor-10934/",
+                               "user":  "opaye",
+                               "query":  "kitchen blender"
+                           },
+    "ceramic-table-lamp":  {
+                               "file":  "ceramic-table-lamp.jpg",
+                               "subject":  "Ceramic table lamp",
+                               "source":  "pixabay",
+                               "pageUrl":  "https://pixabay.com/photos/light-lamp-bedside-lamp-465350/",
+                               "user":  "stevepb",
+                               "query":  "table lamp"
+                           },
+    "shea-butter-body-cream":  {
+                                   "file":  "shea-butter-body-cream.jpg",
+                                   "subject":  "Shea butter body cream",
+                                   "source":  "pixabay",
+                                   "pageUrl":  "https://pixabay.com/photos/soap-beeswax-sheavaj-cosmetics-3603577/",
+                                   "user":  "Stewe",
+                                   "query":  "shea butter"
+                               },
+    "eau-de-parfum":  {
+                          "file":  "eau-de-parfum.jpg",
+                          "subject":  "Eau de parfum 100ml",
+                          "source":  "pixabay",
+                          "pageUrl":  "https://pixabay.com/photos/perfume-flacon-glass-bottle-bottle-2142817/",
+                          "user":  "pixel2013",
+                          "query":  "perfume bottle"
+                      },
+    "ionic-hair-dryer":  {
+                             "file":  "ionic-hair-dryer.jpg",
+                             "subject":  "Ionic hair dryer",
+                             "source":  "pixabay",
+                             "pageUrl":  "https://pixabay.com/photos/woman-hair-drying-girl-female-586185/",
+                             "user":  "RyanMcGuire",
+                             "query":  "hair dryer"
+                         },
+    "match-football":  {
+                           "file":  "match-football.jpg",
+                           "subject":  "Match football, size 5",
+                           "source":  "pixabay",
+                           "pageUrl":  "https://pixabay.com/photos/football-soccer-sport-ball-field-3471371/",
+                           "user":  "pixel2013",
+                           "query":  "soccer ball"
+                       },
+    "non-slip-yoga-mat":  {
+                              "file":  "non-slip-yoga-mat.jpg",
+                              "subject":  "Non-slip yoga mat",
+                              "source":  "pixabay",
+                              "pageUrl":  "https://pixabay.com/photos/yoga-fitness-exercise-health-body-3053487/",
+                              "user":  "lograstudio",
+                              "query":  "yoga mat"
+                          },
+    "adjustable-dumbbell-set":  {
+                                    "file":  "adjustable-dumbbell-set.jpg",
+                                    "subject":  "Adjustable dumbbell set",
+                                    "source":  "pixabay",
+                                    "pageUrl":  "https://pixabay.com/photos/dumbbells-shoes-sneakers-2465478/",
+                                    "user":  "stevepb",
+                                    "query":  "dumbbells"
+                                },
+    "building-blocks-set":  {
+                                "file":  "building-blocks-set.jpg",
+                                "subject":  "Building blocks set, 500 pieces",
+                                "source":  "pixabay",
+                                "pageUrl":  "https://pixabay.com/photos/christmas-background-child-tower-1864718/",
+                                "user":  "FeeLoona",
+                                "query":  "building blocks toy"
+                            },
+    "plush-teddy-bear":  {
+                             "file":  "plush-teddy-bear.jpg",
+                             "subject":  "Plush teddy bear",
+                             "source":  "pixabay",
+                             "pageUrl":  "https://pixabay.com/photos/teddy-bear-stuffed-animal-teddy-3599680/",
+                             "user":  "Alexas_Fotos",
+                             "query":  "teddy bear"
+                         },
+    "kids-bicycle":  {
+                         "file":  "kids-bicycle.jpg",
+                         "subject":  "Kids bicycle 16 inch",
+                         "source":  "pixabay",
+                         "pageUrl":  "https://pixabay.com/photos/scooter-bicycle-leisure-time-biking-7396608/",
+                         "user":  "wal_172619",
+                         "query":  "kids bicycle"
+                     },
+    "roasted-coffee-beans":  {
+                                 "file":  "roasted-coffee-beans.jpg",
+                                 "subject":  "Roasted coffee beans, 500g",
+                                 "source":  "pixabay",
+                                 "pageUrl":  "https://pixabay.com/photos/drink-caffeine-espresso-beverage-9743627/",
+                                 "user":  "indraprojects",
+                                 "query":  "coffee beans"
+                             },
+    "raw-forest-honey":  {
+                             "file":  "raw-forest-honey.jpg",
+                             "subject":  "Raw forest honey, 500g",
+                             "source":  "pixabay",
+                             "pageUrl":  "https://pixabay.com/photos/honey-beekeeper-beekeeping-glass-5043708/",
+                             "user":  "Lolame",
+                             "query":  "honey jar"
+                         },
+    "extra-virgin-olive-oil":  {
+                                   "file":  "extra-virgin-olive-oil.jpg",
+                                   "subject":  "Extra virgin olive oil, 1L",
+                                   "source":  "pixabay",
+                                   "pageUrl":  "https://pixabay.com/photos/olive-oil-oil-food-carafe-1596417/",
+                                   "user":  "Couleur",
+                                   "query":  "olive oil bottle"
+                               },
+    "bestselling-novel-collection":  {
+                                         "file":  "bestselling-novel-collection.jpg",
+                                         "subject":  "Bestselling novel collection",
+                                         "source":  "pixabay",
+                                         "pageUrl":  "https://pixabay.com/photos/library-wisdom-reading-knowledge-7720589/",
+                                         "user":  "mirkostoedter",
+                                         "query":  "stack of books"
+                                     },
+    "hardcover-journal":  {
+                              "file":  "hardcover-journal.jpg",
+                              "subject":  "Hardcover journal",
+                              "source":  "pixabay",
+                              "pageUrl":  "https://pixabay.com/photos/business-computer-mobile-smartphone-2846221/",
+                              "user":  "6689062",
+                              "query":  "notebook journal"
+                          },
+    "vinyl-record-classics":  {
+                                  "file":  "vinyl-record-classics.jpg",
+                                  "subject":  "Vinyl record classics",
+                                  "source":  "pixabay",
+                                  "pageUrl":  "https://pixabay.com/photos/music-player-record-player-7792956/",
+                                  "user":  "chienba",
+                                  "query":  "vinyl record"
+                              }
+}

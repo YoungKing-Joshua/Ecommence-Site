@@ -1,0 +1,42 @@
+﻿@import "tailwindcss";
+
+@theme {
+  --color-navy: #0a1a6e;
+  --color-navy-soft: #1b2a80;
+  --color-accent: #c2410c;
+  --color-accent-dark: #9a3412;
+  --color-ink: #111827;
+  --color-muted: #4b5563;
+  --color-page: #f5f6fa;
+  --color-line: #e5e7eb;
+  --color-tint: #eef0f8;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --radius-control: 8px;
+  --radius-card: 12px;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+a:hover { color: var(--color-accent); }
+
+:focus-visible {
+  outline: 2px solid var(--color-navy);
+  outline-offset: 2px;
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-primary { @apply bg-accent text-white hover:bg-accent-dark hover:text-white; }
+  .btn-navy { @apply bg-navy text-white hover:bg-navy-soft hover:text-white; }
+  .btn-outline { @apply border border-navy bg-white text-navy hover:bg-tint hover:text-navy; }
+  .field {
+    @apply box-border h-11 w-full rounded-control border border-gray-300 bg-white px-3.5 text-[15px];
+  }
+  .card { @apply rounded-card border border-line bg-white; }
+  .wrap { @apply mx-auto w-full max-w-[1200px] px-6; }
+}
