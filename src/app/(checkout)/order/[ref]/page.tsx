@@ -33,7 +33,11 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
           <div className="flex justify-between border-t border-line pt-3 text-xl font-bold"><dt>Total</dt><dd className="text-navy">{formatGHS(order.total)}</dd></div>
           <div className="flex justify-between"><dt className="text-muted">Payment</dt><dd>{pay}</dd></div>
         </dl>
-        <Link href="/products" className="btn btn-navy mt-7 hover:text-white">Keep shopping</Link>
+        <p role="note" className="mt-5 rounded-control border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-900">Demo store. No real payments are taken.</p>
+        <div className="mt-7 flex flex-wrap gap-3">
+          <Link href="/products" className="btn btn-navy hover:text-white">Keep shopping</Link>
+          <Link href="/track" className="btn btn-outline">Track this order</Link>
+        </div>
       </div>
     </main>
   );

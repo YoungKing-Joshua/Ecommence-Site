@@ -2,6 +2,7 @@
 
 import { discountFor, PROMO_CODES } from "@/lib/money";
 import { placeOrder, type CartLineInput, type PlaceOrderResult } from "@/lib/orders";
+import { getCustomer } from "@/lib/customer";
 import { getProductById } from "@/lib/products";
 
 export type Fresh = { productId: number; price: number; stock: number; name: string; image: string; available: boolean };
@@ -26,13 +27,15 @@ export async function checkPromo(code: string, subtotal: number): Promise<{ ok: 
 }
 
 export async function placeOrderAction(input: {
-  name: string; phone: string; address: string; paymentMethod: string; promoCode?: string; lines: CartLineInput[];
+  name: string; phone: string; address: string; email?: string; paymentMethod: string; promoCode?: string; lines: CartLineInput[];
 }): Promise<PlaceOrderResult> {
   try {
     return await placeOrder({
       name: String(input.name ?? ""),
       phone: String(input.phone ?? ""),
       address: String(input.address ?? ""),
+      email: String(input.email ?? ""),
+      userId: (await getCustomer())?.id ?? null, // from the signed cookie, never from the client
       paymentMethod: String(input.paymentMethod ?? ""),
       promoCode: input.promoCode ? String(input.promoCode) : undefined,
       lines: Array.isArray(input.lines)

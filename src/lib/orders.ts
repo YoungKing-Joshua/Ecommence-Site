@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Order, OrderItem } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { sendOrderEmails } from "./email";
 import { LOW_STOCK } from "./stock";
 import { deliveryFor, discountFor, PAYMENT_METHODS } from "./money";
 
@@ -10,6 +11,8 @@ export type CheckoutInput = {
   name: string;
   phone: string;
   address: string;
+  email?: string;
+  userId?: number | null;
   paymentMethod: string;
   promoCode?: string;
   lines: CartLineInput[];
@@ -29,6 +32,8 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
   if (name.length < 2) return { ok: false, error: "Enter your full name." };
   if (!/^\+?\d{9,15}$/.test(phone)) return { ok: false, error: "Enter a valid phone number." };
   if (address.length < 5) return { ok: false, error: "Enter your delivery address." };
+  const email = (input.email ?? "").trim().toLowerCase();
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: "Enter a valid email address, or leave it blank." };
   if (!PAYMENT_METHODS.some((m) => m.id === input.paymentMethod)) return { ok: false, error: "Choose a payment method." };
   if (!input.lines.length) return { ok: false, error: "Your cart is empty." };
   if (input.lines.length > 50) return { ok: false, error: "Too many items in one order." };
@@ -45,7 +50,7 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
   }
 
   try {
-    return await prisma.$transaction(async (tx) => {
+    const result: PlaceOrderResult = await prisma.$transaction(async (tx) => {
       const products = await tx.product.findMany({ where: { id: { in: [...new Set([...merged.values()].map((l) => l.productId))] } } });
       const byId = new Map(products.map((p) => [p.id, p]));
 
@@ -76,7 +81,7 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
       const ref = "TS-" + randomBytes(4).toString("hex").toUpperCase();
       await tx.order.create({
         data: {
-          ref, name, phone, address,
+          ref, name, phone, address, email, userId: input.userId ?? null,
           paymentMethod: input.paymentMethod,
           promoCode: discount > 0 ? input.promoCode!.trim().toUpperCase() : null,
           subtotal, discount, delivery, total,
@@ -85,6 +90,12 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
       });
       return { ok: true as const, ref };
     });
+    // After the transaction commits: emails never block or fail an order.
+    if (result.ok) {
+      const order = await getOrderByRef(result.ref);
+      if (order) await sendOrderEmails(order).catch((e) => console.error("order email error", e));
+    }
+    return result;
   } catch (e) {
     if (e instanceof OrderError) return { ok: false, error: e.message };
     throw e;

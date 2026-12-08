@@ -7,12 +7,14 @@ import { checkPromo, placeOrderAction, refreshCart } from "@/app/actions";
 import { useCart } from "@/components/CartProvider";
 import { deliveryFor, FREE_DELIVERY_THRESHOLD, formatGHS, PAYMENT_METHODS } from "@/lib/money";
 
-export function CartCheckout() {
+export type CheckoutCustomer = { name: string; email: string; phone: string; address: string } | null;
+
+export function CartCheckout({ customer }: { customer: CheckoutCustomer }) {
   const router = useRouter();
   const cart = useCart();
   const { items, ready, subtotal, sync } = cart;
   const [method, setMethod] = useState<string>("momo");
-  const [form, setForm] = useState({ name: "", phone: "", address: "" });
+  const [form, setForm] = useState({ name: customer?.name ?? "", phone: customer?.phone ?? "", address: customer?.address ?? "", email: customer?.email ?? "" });
   const [promoInput, setPromoInput] = useState("");
   const [promo, setPromo] = useState<{ code: string; discount: number } | null>(null);
   const [promoMsg, setPromoMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -104,7 +106,8 @@ export function CartCheckout() {
         </section>
 
         <section className="card p-6">
-          <h2 className="mb-4 text-xl font-bold">Delivery details</h2>
+          <h2 className="mb-1 text-xl font-bold">Delivery details</h2>
+          <p className="mb-4 text-sm text-muted">{customer ? "Signed in. Your saved details are filled in." : <>Checking out as a guest. <Link href="/account/login?next=/cart" className="text-navy underline">Log in</Link> to use your saved address.</>}</p>
           <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
             <div>
               <label htmlFor="n" className="mb-1.5 block text-sm font-medium">Full name</label>
@@ -113,6 +116,10 @@ export function CartCheckout() {
             <div>
               <label htmlFor="p" className="mb-1.5 block text-sm font-medium">Phone number</label>
               <input id="p" type="tel" autoComplete="tel" inputMode="tel" required placeholder="024 000 0000" value={form.phone} onChange={set("phone")} className="field" />
+            </div>
+            <div className="col-span-full">
+              <label htmlFor="e" className="mb-1.5 block text-sm font-medium">Email <span className="font-normal text-muted">(optional, for your order confirmation)</span></label>
+              <input id="e" type="email" autoComplete="email" placeholder="ama@example.com" value={form.email} onChange={set("email")} className="field" />
             </div>
             <div className="col-span-full">
               <label htmlFor="a" className="mb-1.5 block text-sm font-medium">Delivery address</label>
@@ -163,7 +170,8 @@ export function CartCheckout() {
         <div className="flex justify-between border-t border-line pt-3.5 text-xl font-bold"><span>Total</span><span className="text-navy">{formatGHS(total)}</span></div>
         <button type="button" onClick={place} disabled={pending} className="btn btn-primary h-[52px] text-base">{pending ? "Placing order…" : "Place order"}</button>
         <div role="alert" className="min-h-5 text-sm text-red-700">{error}</div>
-        <p className="text-[13px] leading-normal text-muted">Payments are processed securely. You can return most items within 7 days.</p>
+        <p role="note" className="rounded-control border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-900">Demo store. No real payments are taken.</p>
+        <p className="text-[13px] leading-normal text-muted">You can return most items within 7 days.</p>
       </aside>
     </div>
   );
