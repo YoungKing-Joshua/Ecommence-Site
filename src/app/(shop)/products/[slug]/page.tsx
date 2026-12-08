@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { ProductBuyBox } from "@/components/ProductBuyBox";
 import { ProductImage, Rating } from "@/components/ProductCard";
 import { categoryName } from "@/lib/categories";
+import { discountPct } from "@/lib/badge";
 import { formatGHS } from "@/lib/money";
 import { getProductBySlug, relatedProducts } from "@/lib/products";
 
@@ -18,7 +19,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const p = await getProductBySlug((await params).slug);
   if (!p) notFound();
   const related = await relatedProducts(p);
-  const save = p.compareAt && p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
+  const save = discountPct(p);
   const stockLabel = p.stock <= 0 ? "Sold out" : p.stock <= 5 ? `Only ${p.stock} left` : "In stock";
 
   return (
@@ -33,7 +34,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
         <div className="flex min-w-0 flex-[1_1_400px] flex-col gap-[18px]">
           <div>
-            {p.tag && <span className="text-[13px] font-semibold text-accent">{p.tag === "New" ? "New arrival" : "Deal"}</span>}
+            {save > 0 ? <span className="text-[13px] font-semibold text-accent">Deal</span> : p.tag === "New" ? <span className="text-[13px] font-semibold text-accent">New arrival</span> : null}
             <h1 className="mb-1.5 mt-1 text-[32px] font-bold leading-tight tracking-tight">{p.name}</h1>
             <div className="text-sm text-muted"><Rating p={p} /> · {stockLabel}</div>
           </div>

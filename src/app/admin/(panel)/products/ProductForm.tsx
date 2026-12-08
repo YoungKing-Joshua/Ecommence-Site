@@ -30,9 +30,9 @@ export function ProductForm({ p, onDelete }: { p: FormProduct; onDelete?: () => 
             </select>
           </div>
           <div>
-            <label htmlFor="tag" className="mb-1.5 block text-sm font-medium">Badge</label>
+            <label htmlFor="tag" className="mb-1.5 block text-sm font-medium">Badge (discounts get a "Save %" badge automatically)</label>
             <select id="tag" name="tag" defaultValue={p.tag} className="field">
-              <option value="">None</option><option>New</option><option>Deal</option>
+              <option value="">None</option><option>New</option>
             </select>
           </div>
         </div>

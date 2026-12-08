@@ -39,7 +39,6 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
         )}
         <div className="order-2 ml-auto flex items-center gap-3 md:order-4 md:ml-0">
           <CartBadge />
-          <Link href="/admin" className="btn btn-navy hover:text-white">Admin</Link>
         </div>
       </div>
       {!minimal && (

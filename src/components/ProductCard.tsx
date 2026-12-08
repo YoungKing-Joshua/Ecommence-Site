@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { badgeFor, discountPct } from "@/lib/badge";
 import { categoryName } from "@/lib/categories";
 import { formatGHS } from "@/lib/money";
 import type { Product } from "@/lib/products";
@@ -14,20 +15,26 @@ export function ProductImage({ p, className = "", contain = false }: { p: Pick<P
 }
 
 export function ProductCard({ p, showCategory = false, imageHeight = "h-[150px] sm:h-[220px]" }: { p: Product; showCategory?: boolean; imageHeight?: string }) {
-  const soldOut = p.stock <= 0;
+  const badge = badgeFor(p);
   return (
     <div className="card flex flex-col overflow-hidden">
       <Link href={`/products/${p.slug}`} className={`relative block bg-tint ${imageHeight}`} aria-label={p.name}>
         <ProductImage p={p} />
-        {p.tag && !soldOut && <span className="absolute left-2.5 top-2.5 rounded-md bg-accent px-2.5 py-1 text-xs font-semibold text-white">{p.tag}</span>}
-        {soldOut && <span className="absolute left-2.5 top-2.5 rounded-md bg-gray-800 px-2.5 py-1 text-xs font-semibold text-white">Sold out</span>}
+        {badge && (
+          <span className={`absolute left-2.5 top-2.5 rounded-md px-2.5 py-1 text-xs font-semibold text-white ${badge.tone === "out" ? "bg-gray-800" : badge.tone === "sale" ? "bg-accent" : "bg-navy"}`}>
+            {badge.label}
+          </span>
+        )}
       </Link>
       <div className="flex flex-1 flex-col gap-1.5 px-3 pb-3 pt-3 sm:px-4 sm:pb-4 sm:pt-3.5">
         {showCategory && <span className="text-xs text-muted">{categoryName(p.category)}</span>}
         <Link href={`/products/${p.slug}`} className="text-[15px] font-semibold">{p.name}</Link>
         <Rating p={p} />
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2.5">
-          <span className="text-lg font-bold text-navy">{formatGHS(p.price)}</span>
+        <div className="mt-auto flex flex-col gap-3 pt-2.5">
+          <span className="flex min-h-7 flex-wrap items-baseline gap-x-2">
+            <span className="text-lg font-bold text-navy">{formatGHS(p.price)}</span>
+            {discountPct(p) > 0 && <span className="text-[13px] text-muted line-through">{formatGHS(p.compareAt!)}</span>}
+          </span>
           <QuickAdd p={p} />
         </div>
       </div>

@@ -35,7 +35,8 @@ export async function listProducts(f: Filters) {
     ...(f.categories?.length ? { category: { in: f.categories } } : {}),
     ...(f.min != null || f.max != null ? { price: { ...(f.min != null ? { gte: f.min } : {}), ...(f.max != null ? { lte: f.max } : {}) } } : {}),
     ...(f.minRating ? { rating: { gte: f.minRating } } : {}),
-    ...(f.tag ? { tag: f.tag } : {}),
+    // "Deal" is derived from having an old price; "New" is a stored tag.
+    ...(f.tag === "Deal" ? { compareAt: { not: null } } : f.tag ? { tag: f.tag } : {}),
   };
   const size = f.pageSize ?? PAGE_SIZE;
   const page = Math.max(1, f.page ?? 1);

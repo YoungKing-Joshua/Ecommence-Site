@@ -53,7 +53,7 @@ function parseProduct(fd: FormData): { ok: true; data: ProductInput } | { ok: fa
     ok: true,
     data: {
       name, category, price, compareAt, stock, sizes,
-      tag: tag === "New" || tag === "Deal" ? tag : null,
+      tag: tag === "New" ? tag : null,
       description: String(fd.get("description") ?? "").trim(),
       image,
       imageAlt: String(fd.get("imageAlt") ?? "").trim() || name,

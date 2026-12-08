@@ -20,7 +20,10 @@ body {
   color: var(--color-ink);
 }
 
-a:hover { color: var(--color-accent); }
+@layer base {
+  /* In the base layer so utilities like hover:text-white on button-styled links still win. */
+  a:hover { color: var(--color-accent); }
+}
 
 :focus-visible {
   outline: 2px solid var(--color-navy);
