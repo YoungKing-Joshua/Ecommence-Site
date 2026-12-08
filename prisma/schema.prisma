@@ -125,6 +125,10 @@ model ContactMessage {
   name      String
   email     String
   message   String
+  phone       String   @default("")
+  // Set when the message is an enquiry about a listing (real estate, vehicles).
+  productId   Int?
+  productName String   @default("")
   handled   Boolean  @default(false)
   createdAt DateTime @default(now())
 

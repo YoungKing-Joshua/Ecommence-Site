@@ -17,5 +17,9 @@ export const CATEGORIES: Category[] = [
 const QUICK = ["fashion", "electronics", "home-and-living", "beauty-and-health", "groceries-and-gourmet"];
 export const QUICK_LINKS = QUICK.map((s) => CATEGORIES.find((c) => c.slug === s)!);
 
+/** High-value listings are not bought through the cart: they get a "Make an enquiry" form instead. */
+export const ENQUIRY_CATEGORIES = ["real-estate", "automotive"];
+export const isEnquiry = (p: { category: string }) => ENQUIRY_CATEGORIES.includes(p.category);
+
 export const categoryName = (slug: string) =>
   CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;

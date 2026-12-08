@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { ProductBuyBox } from "@/components/ProductBuyBox";
 import { ProductImage, Rating } from "@/components/ProductCard";
-import { categoryName } from "@/lib/categories";
+import { categoryName, isEnquiry } from "@/lib/categories";
 import { discountPct } from "@/lib/badge";
 import { FREE_DELIVERY_THRESHOLD, formatGHS } from "@/lib/money";
 import { ProductGallery } from "@/components/ProductGallery";
@@ -11,6 +11,7 @@ import { getCustomer } from "@/lib/customer";
 import { prisma } from "@/lib/db";
 import { galleryOf, getProductBySlug, relatedProducts } from "@/lib/products";
 import { ReviewForm } from "./ReviewForm";
+import { EnquiryForm } from "./EnquiryForm";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +38,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   ]);
   const reviewed = me ? reviews.some((r) => r.userId === me.id) : false;
   const save = discountPct(p);
-  const stockLabel = p.stock <= 0 ? "Sold out" : p.stock <= 5 ? `Only ${p.stock} left` : "In stock";
+  const enquiry = isEnquiry(p);
+  const stockLabel = enquiry ? "Sold by enquiry" : p.stock <= 0 ? "Sold out" : p.stock <= 5 ? `Only ${p.stock} left` : "In stock";
 
   return (
     <main className="wrap pb-16 pt-6">
@@ -66,13 +68,13 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </div>
           <p className="text-[15px] leading-relaxed text-gray-700">{p.description}</p>
 
-          <ProductBuyBox p={p} wishlist />
+          {isEnquiry(p) ? <EnquiryForm productId={p.id} productName={p.name} /> : <ProductBuyBox p={p} wishlist />}
 
-          <div className="grid gap-2.5 border-t border-line pt-4 text-sm text-gray-700">
+          {!enquiry && <div className="grid gap-2.5 border-t border-line pt-4 text-sm text-gray-700">
             <div><b className="text-navy">Delivery:</b> 1 to 2 days in Accra, free over {formatGHS(FREE_DELIVERY_THRESHOLD)}</div>
             <div><b className="text-navy">Returns:</b> free within 7 days</div>
             <div><b className="text-navy">Payment:</b> card, mobile money or pay on delivery</div>
-          </div>
+          </div>}
         </div>
       </div>
 

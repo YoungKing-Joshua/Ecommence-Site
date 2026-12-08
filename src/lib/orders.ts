@@ -1,5 +1,6 @@
 import type { Order, OrderItem } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { isEnquiry } from "./categories";
 import { sendOrderEmails } from "./email";
 import { newOrderRef, normalizeRef } from "./orderref";
 import { LOW_STOCK } from "./stock";
@@ -59,6 +60,7 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
       for (const l of merged.values()) {
         const p = byId.get(l.productId);
         if (!p || !p.active) throw new OrderError("An item in your cart is no longer available.");
+        if (isEnquiry(p)) throw new OrderError(`${p.name} is sold by enquiry. Please remove it from your cart and use "Make an enquiry".`);
         if (p.sizes.length && (!l.size || !p.sizes.includes(l.size))) throw new OrderError(`Choose a size for ${p.name}.`);
         const used = (stockUse.get(p.id) ?? 0) + l.qty;
         if (used > p.stock) throw new OrderError(`Only ${p.stock} of ${p.name} left in stock.`);

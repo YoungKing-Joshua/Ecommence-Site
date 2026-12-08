@@ -43,7 +43,7 @@ export function Header({ minimal = false, customerName = null }: { minimal?: boo
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 20c1-4 4-6 8-6s7 2 8 6" /></svg>
             <span className="hidden xl:inline">{customerName ? `Hi, ${customerName}` : "Log in"}</span>
           </Link>
-          <Link href="/wishlist" aria-label="Wishlist" className="relative flex h-11 w-11 items-center justify-center">
+          <Link href="/wishlist" aria-label="Wishlist" title="Wishlist" className="relative flex h-11 w-11 items-center justify-center">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" /></svg>
             <WishlistCount />
           </Link>

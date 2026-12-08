@@ -24,7 +24,8 @@ const TRUST = [
 ];
 
 export default async function Home() {
-  const [trending, arrivals] = await Promise.all([trendingProducts(8), newArrivals(8)]);
+  const trending = await trendingProducts(8);
+  const arrivals = await newArrivals(8, trending.map((p) => p.id)); // no product appears in both rows
   return (
     <main>
       <HeroSlider slides={SLIDES} />

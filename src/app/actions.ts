@@ -2,6 +2,7 @@
 
 import { discountFor, PROMO_CODES } from "@/lib/money";
 import { placeOrder, type CartLineInput, type PlaceOrderResult } from "@/lib/orders";
+import { isEnquiry } from "@/lib/categories";
 import { getCustomer } from "@/lib/customer";
 import { getProductById } from "@/lib/products";
 
@@ -12,7 +13,7 @@ export async function refreshCart(ids: number[]): Promise<Fresh[]> {
   return Promise.all(
     ids.slice(0, 50).map(async (id) => {
       const p = Number.isInteger(id) ? await getProductById(id) : null;
-      return p && p.active
+      return p && p.active && !isEnquiry(p)
         ? { productId: id, price: p.price, stock: p.stock, name: p.name, image: p.image, available: p.stock > 0 }
         : { productId: id, price: 0, stock: 0, name: "", image: "", available: false };
     }),

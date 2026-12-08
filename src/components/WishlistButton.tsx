@@ -27,5 +27,6 @@ export function WishlistButton({ productId, name, overlay = false }: { productId
 
 export function WishlistCount() {
   const { ids, ready } = useWishlist();
-  return ready && ids.length > 0 ? <span className="absolute right-0 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-navy px-1 text-xs font-semibold text-white">{ids.length}</span> : null;
+  const n = ready ? ids.length : 0;
+  return <span className="absolute right-0 top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-navy px-1 text-xs font-semibold text-white" aria-hidden="true">{n}</span>;
 }

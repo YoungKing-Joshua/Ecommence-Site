@@ -13,7 +13,12 @@ export default async function AdminMessages() {
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-bold">{m.name} <span className="text-sm font-normal text-muted">· {m.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC</span></h2>
-                <a href={`mailto:${m.email}`} className="text-sm text-navy underline">{m.email}</a>
+                {m.productName && <p className="mt-0.5"><span className="rounded bg-tint px-2 py-0.5 text-xs font-semibold text-navy">Enquiry</span> <span className="text-sm font-medium">{m.productName}</span></p>}
+                <p className="text-sm">
+                  {m.email && <a href={`mailto:${m.email}`} className="text-navy underline">{m.email}</a>}
+                  {m.email && m.phone && " · "}
+                  {m.phone && <a href={`tel:${m.phone}`} className="text-navy underline">{m.phone}</a>}
+                </p>
               </div>
               <form action={messageHandledAction.bind(null, m.id, !m.handled)}>
                 <button className="btn btn-outline px-4 text-sm">{m.handled ? "Mark as new" : "Mark as handled"}</button>
