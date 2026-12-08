@@ -93,6 +93,31 @@ async function main() {
     const stats = await dashboardStats();
     assert.ok(stats.ordersToday >= 1 && stats.topProducts.length >= 1 && Array.isArray(stats.lowList), "dashboard stats");
 
+    // --- hardening: refs, masking, shared rate limits, admin password ---
+    const { newOrderRef, normalizeRef, maskPhone } = await import("../src/lib/orderref");
+    const ref1 = newOrderRef();
+    assert.match(ref1, /^TS(-[A-Z2-9]{5}){4}$/, "order ref is long and random");
+    assert.notEqual(ref1, newOrderRef(), "refs differ");
+    assert.equal(normalizeRef(ref1.toLowerCase().replace(/-/g, " ")), ref1, "ref is forgiving about case and dashes");
+    assert.equal(normalizeRef("ts-1a2b3c4d"), "TS-1A2B3C4D", "old short refs still resolve");
+    assert.equal(maskPhone("0245550000"), "024•••••00", "phone is masked");
+    const rl = await import("../src/lib/ratelimit");
+    const ok3 = [await rl.hit("t:a", 3, 60), await rl.hit("t:a", 3, 60), await rl.hit("t:a", 3, 60)].every((x) => x.ok);
+    const fourth = await rl.hit("t:a", 3, 60);
+    assert.ok(ok3 && !fourth.ok && fourth.retryAfter > 0, "hit() blocks after the limit with a wait time");
+    assert.ok((await rl.hit("t:b", 3, 60)).ok, "other keys are unaffected");
+    for (let i = 0; i < 4; i++) await rl.recordFailure("t:login", { limit: 5, windowSec: 60, lockSec: 120 });
+    assert.equal(await rl.lockedFor("t:login"), 0, "not locked before the limit");
+    await rl.recordFailure("t:login", { limit: 5, windowSec: 60, lockSec: 120 });
+    const left = await rl.lockedFor("t:login");
+    assert.ok(left > 100 && left <= 120, "locked after repeated failures");
+    await rl.clearFailures("t:login");
+    assert.equal(await rl.lockedFor("t:login"), 0, "success clears the lock");
+    const pw = await import("../src/lib/password");
+    await prisma.adminCredential.create({ data: { id: 1, passwordHash: await pw.hashPassword("a-new-admin-password") } });
+    const stored = (await prisma.adminCredential.findUnique({ where: { id: 1 } }))!.passwordHash;
+    assert.ok(stored.startsWith("scrypt$") && !stored.includes("a-new-admin-password"), "admin password stored only as a hash");
+
     console.log("all checks passed");
   } finally {
     await prisma.$disconnect();
