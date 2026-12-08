@@ -72,6 +72,27 @@ async function main() {
     r = await placeOrder({ ...person, phone: "abc", lines: [{ productId: coffee.id, size: null, qty: 1 }] });
     assert.equal(r.ok, false, "phone validated");
 
+    // --- accounts, tracking, reviews, dashboard ---
+    const { hashPassword, verifyPassword } = await import("../src/lib/customer");
+    const h = await hashPassword("correct horse");
+    assert.ok(!h.includes("correct horse"), "password is not stored in plain text");
+    assert.ok(await verifyPassword("correct horse", h) && !(await verifyPassword("wrong", h)), "password hash verifies");
+    const user = await prisma.user.create({ data: { name: "Test User", email: "t@example.com", passwordHash: h } });
+    const { findOrderForTracking, ordersForUser, dashboardStats } = await import("../src/lib/orders");
+    r = await placeOrder({ ...person, email: "t@example.com", userId: user.id, lines: [{ productId: coffee.id, size: null, qty: 1 }] }); // no RESEND key: logs and carries on
+    assert.ok(r.ok, "order with email succeeds without an email key");
+    if (r.ok) {
+      assert.ok(await findOrderForTracking(r.ref, "+233240000000"), "tracking matches phone in another format");
+      assert.equal(await findOrderForTracking(r.ref, "0241111111"), null, "tracking rejects wrong phone");
+      assert.equal((await ordersForUser(user.id)).length, 1, "order history for the account");
+    }
+    r = await placeOrder({ ...person, email: "nope", lines: [{ productId: coffee.id, size: null, qty: 1 }] });
+    assert.equal(r.ok, false, "email validated");
+    await prisma.review.create({ data: { productId: coffee.id, userId: user.id, rating: 5, body: "Great" } });
+    await assert.rejects(prisma.review.create({ data: { productId: coffee.id, userId: user.id, rating: 4, body: "Again" } }), "one review per user per product");
+    const stats = await dashboardStats();
+    assert.ok(stats.ordersToday >= 1 && stats.topProducts.length >= 1 && Array.isArray(stats.lowList), "dashboard stats");
+
     console.log("all checks passed");
   } finally {
     await prisma.$disconnect();
