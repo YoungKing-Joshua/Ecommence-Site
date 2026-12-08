@@ -18,6 +18,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
             <Link href="/admin" className="flex min-h-11 items-center">Dashboard</Link>
             <Link href="/admin/products" className="flex min-h-11 items-center">Products</Link>
             <Link href="/admin/orders" className="flex min-h-11 items-center">Orders</Link>
+            <Link href="/admin/messages" className="flex min-h-11 items-center">Messages</Link>
           </nav>
           <div className="ml-auto flex items-center gap-4">
             <Link href="/" className="text-sm text-navy underline">View store</Link>

@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { Order, OrderItem } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { LOW_STOCK } from "./stock";
 import { deliveryFor, discountFor, PAYMENT_METHODS } from "./money";
 
 export type CartLineInput = { productId: number; size: string | null; qty: number };
@@ -97,8 +98,36 @@ export const ORDER_STATUSES = ["pending", "paid", "shipped", "delivered", "cance
 
 export const getOrderByRef = (ref: string) => prisma.order.findUnique({ where: { ref }, include: { items: true } });
 
-export const listOrders = () => prisma.order.findMany({ orderBy: { id: "desc" }, take: 200, include: { items: true } });
+export type OrderFilter = { q?: string; status?: string };
 
+export const listOrders = (f: OrderFilter = {}) =>
+  prisma.order.findMany({
+    where: {
+      ...(f.status && (ORDER_STATUSES as readonly string[]).includes(f.status) ? { status: f.status } : {}),
+      ...(f.q
+        ? { OR: [
+            { ref: { contains: f.q, mode: "insensitive" } },
+            { name: { contains: f.q, mode: "insensitive" } },
+            { phone: { contains: f.q.replace(/[\s-]/g, "") } },
+            { email: { contains: f.q, mode: "insensitive" } },
+          ] }
+        : {}),
+    },
+    orderBy: { id: "desc" },
+    take: 200,
+    include: { items: true },
+  });
+
+/** Customer-facing lookup: both the order number and the phone number must match. */
+export async function findOrderForTracking(ref: string, phone: string) {
+  const o = await getOrderByRef(ref.trim().toUpperCase());
+  const digits = (s: string) => s.replace(/\D/g, "").slice(-9); // ignore +233 / leading 0 differences
+  if (!o || digits(o.phone) !== digits(phone) || digits(phone).length < 9) return null;
+  return o;
+}
+
+export const ordersForUser = (userId: number) =>
+  prisma.order.findMany({ where: { userId }, orderBy: { id: "desc" }, take: 50, include: { items: true } });
 export async function setOrderStatus(id: number, status: string) {
   if (!(ORDER_STATUSES as readonly string[]).includes(status)) return;
   await prisma.$transaction(async (tx) => {
@@ -117,12 +146,31 @@ export async function setOrderStatus(id: number, status: string) {
 }
 
 export async function dashboardStats() {
-  const [products, lowStock, orders, pending, revenue] = await Promise.all([
+  const startOfDay = new Date();
+  startOfDay.setUTCHours(0, 0, 0, 0); // Ghana is UTC+0 year-round
+  const paid = { status: { in: ["paid", "shipped", "delivered"] } };
+  const [products, lowStock, orders, pending, revenue, ordersToday, revenueToday, top, lowList] = await Promise.all([
     prisma.product.count(),
-    prisma.product.count({ where: { stock: { lte: 3 }, active: true } }),
+    prisma.product.count({ where: { stock: { lte: LOW_STOCK }, active: true } }),
     prisma.order.count(),
     prisma.order.count({ where: { status: "pending" } }),
-    prisma.order.aggregate({ _sum: { total: true }, where: { status: { in: ["paid", "shipped", "delivered"] } } }),
+    prisma.order.aggregate({ _sum: { total: true }, where: paid }),
+    prisma.order.count({ where: { createdAt: { gte: startOfDay }, status: { not: "cancelled" } } }),
+    prisma.order.aggregate({ _sum: { total: true }, where: { createdAt: { gte: startOfDay }, ...paid } }),
+    prisma.orderItem.groupBy({
+      by: ["productId", "name"],
+      where: { order: { status: { not: "cancelled" } } },
+      _sum: { qty: true },
+      orderBy: { _sum: { qty: "desc" } },
+      take: 5,
+    }),
+    prisma.product.findMany({ where: { active: true, stock: { lte: LOW_STOCK } }, orderBy: [{ stock: "asc" }, { id: "asc" }], take: 8, select: { id: true, name: true, stock: true } }),
   ]);
-  return { products, lowStock, orders, pending, revenue: revenue._sum.total ?? 0 };
+  return {
+    products, lowStock, orders, pending, ordersToday,
+    revenue: revenue._sum.total ?? 0,
+    revenueToday: revenueToday._sum.total ?? 0,
+    topProducts: top.map((t) => ({ id: t.productId, name: t.name, sold: t._sum.qty ?? 0 })),
+    lowList,
+  };
 }

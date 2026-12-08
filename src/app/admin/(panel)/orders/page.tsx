@@ -1,13 +1,22 @@
+import Link from "next/link";
 import { formatGHS, PAYMENT_METHODS } from "@/lib/money";
 import { listOrders, ORDER_STATUSES } from "@/lib/orders";
 import { orderStatusAction } from "../../actions";
 
-export default async function AdminOrders() {
-  const orders = await listOrders();
+export default async function AdminOrders({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+  const sp = await searchParams;
+  const orders = await listOrders({ q: sp.q?.trim() || undefined, status: sp.status });
   return (
     <>
       <h1 className="mb-5 text-3xl font-bold tracking-tight">Orders <span className="text-lg font-normal text-muted">({orders.length})</span></h1>
-      {orders.length === 0 && <div className="card p-8 text-center text-muted">No orders yet.</div>}
+      <form className="card mb-4 flex flex-wrap items-end gap-3 p-4" role="search" aria-label="Filter orders">
+        <div className="min-w-[220px] flex-1"><label htmlFor="q" className="mb-1 block text-sm font-medium">Search</label><input id="q" name="q" defaultValue={sp.q} placeholder="Order number, name, phone or email" className="field" /></div>
+        <div><label htmlFor="status" className="mb-1 block text-sm font-medium">Status</label>
+          <select id="status" name="status" defaultValue={sp.status ?? ""} className="field"><option value="">All</option>{ORDER_STATUSES.map((s) => <option key={s}>{s}</option>)}</select></div>
+        <button className="btn btn-navy px-5">Filter</button>
+        {(sp.q || sp.status) && <Link href="/admin/orders" className="flex min-h-11 items-center text-sm text-navy underline">Clear</Link>}
+      </form>
+      {orders.length === 0 && <div className="card p-8 text-center text-muted">No orders match.</div>}
       <div className="grid gap-4">
         {orders.map((o) => (
           <article key={o.id} className="card p-5">
@@ -16,6 +25,7 @@ export default async function AdminOrders() {
                 <h2 className="text-lg font-bold">{o.ref} <span className="text-sm font-normal text-muted">· {o.createdAt.toISOString().slice(0, 16).replace("T", " ")} UTC</span></h2>
                 <p className="text-sm">{o.name} · <a href={`tel:${o.phone}`} className="text-navy underline">{o.phone}</a></p>
                 <p className="text-sm text-muted">{o.address}</p>
+                {o.email && <p className="text-sm text-muted">{o.email}</p>}
                 <p className="text-sm text-muted">Pay: {PAYMENT_METHODS.find((m) => m.id === o.paymentMethod)?.name ?? o.paymentMethod}</p>
               </div>
               <form action={orderStatusAction.bind(null, o.id)} className="flex items-center gap-2">
