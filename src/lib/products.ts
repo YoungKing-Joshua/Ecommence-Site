@@ -95,3 +95,16 @@ export const updateProduct = (id: number, p: ProductInput) => prisma.product.upd
 
 // Order history keeps its own copy of name and price, so deleting is safe.
 export const deleteProduct = (id: number) => prisma.product.delete({ where: { id } });
+
+/** Newest products tagged "New"; topped up with the newest others so the row is never short. */
+export async function newArrivals(limit = 8) {
+  const base = { active: true, stock: { gt: 0 } };
+  const tagged = await prisma.product.findMany({ where: { ...base, tag: "New" }, orderBy: { id: "desc" }, take: limit });
+  if (tagged.length >= limit) return tagged;
+  const rest = await prisma.product.findMany({
+    where: { ...base, id: { notIn: tagged.map((p) => p.id) } },
+    orderBy: { id: "desc" },
+    take: limit - tagged.length,
+  });
+  return [...tagged, ...rest];
+}

@@ -1,11 +1,21 @@
 import Link from "next/link";
+import { CategoryIcon } from "@/components/CategoryIcon";
+import { HeroSlider, type Slide } from "@/components/HeroSlider";
+import { NewArrivals } from "@/components/NewArrivals";
 import { ProductCard } from "@/components/ProductCard";
 import { CATEGORIES } from "@/lib/categories";
-import { categoryImage, getProductBySlug, trendingProducts } from "@/lib/products";
+import { formatGHS } from "@/lib/money";
+import { newArrivals, trendingProducts } from "@/lib/products";
 
 export const dynamic = "force-dynamic";
 
-const TILES = ["fashion", "electronics", "home-and-living", "automotive"];
+// Slide copy and photos come from the design; each CTA opens the matching category.
+const SLIDES: Slide[] = [
+  { img: "/images/hero/hero1.jpg", alt: "Black sneakers on a bench", kicker: "Fashion", title: "Fresh kicks for every day", text: "New trainers and sneakers at everyday prices.", cta: "Shop fashion", href: "/products?category=fashion" },
+  { img: "/images/hero/hero2.jpg", alt: "Black leather corner sofa in a living room", kicker: "Home and living", title: "Make your space feel finished", text: "Sofas, cooling and decor delivered to your door.", cta: "Shop home", href: "/products?category=home-and-living" },
+  { img: "/images/hero/hero3.jpg", alt: "Laptop and phone on a desk", kicker: "Electronics", title: "Tech deals this week", text: "Laptops, phones and accessories at lower prices.", cta: "Shop electronics", href: "/products?category=electronics" },
+  { img: "/images/hero/hero4.jpg", alt: "Face cream jar on a blue background", kicker: "Beauty and health", title: "Care that fits your routine", text: "Skincare and wellness picks from trusted sellers.", cta: "Shop beauty", href: "/products?category=beauty-and-health" },
+];
 const TRUST = [
   { title: "Fast delivery", text: "Same-day dispatch in Accra, tracked to your door." },
   { title: "Secure payment", text: "Pay by card or mobile money through a trusted gateway." },
@@ -14,50 +24,20 @@ const TRUST = [
 ];
 
 export default async function Home() {
-  const [trending, hero, tileImages] = await Promise.all([
-    trendingProducts(6),
-    getProductBySlug("everyday-low-top-trainers"),
-    Promise.all(TILES.map((slug) => categoryImage(slug))),
-  ]);
+  const [trending, arrivals] = await Promise.all([trendingProducts(8), newArrivals(8)]);
   return (
     <main>
-      <section className="wrap mt-6">
-        <div className="flex min-h-[400px] flex-wrap overflow-hidden rounded-2xl bg-navy">
-          <div className="flex flex-[1_1_440px] flex-col justify-center gap-5 px-8 py-12 text-white sm:px-12 sm:py-14">
-            <span className="text-[13px] font-semibold uppercase tracking-wider text-orange-300">New season deals</span>
-            <h1 className="text-4xl font-bold leading-[1.1] tracking-tight sm:text-[46px]">Everything you need, delivered fast</h1>
-            <p className="max-w-[440px] text-[17px] leading-relaxed text-[#C7CEF2]">Shop fashion, electronics, home and more from trusted sellers, with secure checkout and mobile money.</p>
-            <div className="mt-2 flex flex-wrap gap-3">
-              <Link href="/products?tag=Deal" className="btn btn-primary h-12 px-7 text-base hover:text-white">Shop deals</Link>
-              <Link href="/products" className="btn h-12 border border-[#6B7BD6] px-7 text-base font-medium text-white hover:bg-navy-soft hover:text-white">Browse categories</Link>
-            </div>
-          </div>
-          <div className="min-h-80 flex-[1_1_380px] bg-navy-soft">
-            {hero?.image && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={hero.image} alt={hero.imageAlt} className="block h-full min-h-80 w-full object-cover" />
-            )}
-          </div>
-        </div>
-      </section>
+      <HeroSlider slides={SLIDES} />
 
-      <section className="wrap mt-12">
-        <div className="mb-5 flex items-baseline justify-between">
-          <h2 className="text-[26px] font-bold tracking-tight">Shop by category</h2>
-          <Link href="/products" className="text-[15px] font-medium text-navy">View all</Link>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:gap-4">
-          {TILES.map((slug, i) => {
-            const name = CATEGORIES.find((c) => c.slug === slug)!.name;
-            const img = tileImages[i];
-            return (
-              <Link key={slug} href={`/products?category=${slug}`} className="relative block h-[150px] overflow-hidden sm:h-[220px] rounded-card bg-navy-soft">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {img && <img src={img} alt="" className="block h-full w-full object-cover" />}
-                <div className="absolute inset-x-0 bottom-0 bg-navy/75 px-3 pb-3 pt-8 text-sm font-semibold text-white sm:px-4 sm:pb-3.5 sm:pt-10 sm:text-base">{name}</div>
-              </Link>
-            );
-          })}
+      <section id="categories" className="wrap mt-12 scroll-mt-4">
+        <h2 className="mb-5 text-[26px] font-bold tracking-tight">Shop by category</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+          {CATEGORIES.map((c) => (
+            <Link key={c.slug} href={`/products?category=${c.slug}`} className="flex min-h-[60px] items-center gap-3 rounded-[14px] bg-navy-soft px-4 py-3 text-sm font-semibold leading-tight text-white hover:bg-navy hover:text-white sm:px-[18px] sm:text-[15px]">
+              <CategoryIcon slug={c.slug} />
+              <span>{c.name}</span>
+            </Link>
+          ))}
         </div>
       </section>
 
@@ -66,12 +46,14 @@ export default async function Home() {
           <h2 className="text-[26px] font-bold tracking-tight">Trending now</h2>
           <Link href="/products?sort=rating" className="text-[15px] font-medium text-navy">See more</Link>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] sm:gap-5">
+        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
           {trending.map((p) => <ProductCard key={p.id} p={p} showCategory imageHeight="h-[150px] sm:h-[210px]" />)}
         </div>
       </section>
 
-      <section className="wrap mt-14">
+      <NewArrivals items={arrivals.map((p) => ({ slug: p.slug, name: p.name, price: formatGHS(p.price), image: p.image, alt: p.imageAlt }))} />
+
+      <section id="about" className="wrap mt-14 scroll-mt-4">
         <div className="card grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-4 p-7">
           {TRUST.map((t) => (
             <div key={t.title} className="flex flex-col gap-1">
