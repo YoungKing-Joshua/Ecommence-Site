@@ -20,6 +20,7 @@ type Credit = {
   pageUrl: string;
   user?: string;
   query: string;
+  pixabayId?: number;
 };
 
 const credits: Record<string, Credit> = fs.existsSync(creditsFile)
@@ -27,7 +28,7 @@ const credits: Record<string, Credit> = fs.existsSync(creditsFile)
   : {};
 
 const jobs = [
-  ...SEED_PRODUCTS.map((p) => ({ key: p.slug, subject: p.name, query: p.query, dir: outDir, file: `${p.slug}.jpg` }))
+  ...SEED_PRODUCTS.map((p) => ({ key: p.slug, subject: p.name, query: p.query, pixabayId: p.pixabayId, dir: outDir, file: `${p.slug}.jpg` }))
 ];
 
 async function save(url: string, dest: string) {
@@ -39,14 +40,14 @@ async function save(url: string, dest: string) {
 
 async function fromPixabay(job: (typeof jobs)[number]): Promise<Credit> {
   if (!KEY) throw new Error("PIXABAY_API_KEY not set");
-  const q = new URLSearchParams({ key: KEY, q: job.query, image_type: "photo", per_page: "5", safe_search: "true", orientation: "horizontal" });
+  const q = new URLSearchParams(job.pixabayId ? { key: KEY, id: String(job.pixabayId) } : { key: KEY, q: job.query, image_type: "photo", per_page: "5", safe_search: "true", orientation: "horizontal" });
   const res = await fetch(`https://pixabay.com/api/?${q}`);
   if (!res.ok) throw new Error(`pixabay ${res.status}`);
   const data = (await res.json()) as { hits: { pageURL: string; user: string; largeImageURL: string; webformatURL: string }[] };
   const hit = data.hits[0]; // look at a few, take the first and move on
   if (!hit) throw new Error("no results");
   await save(hit.largeImageURL || hit.webformatURL, path.join(job.dir, job.file));
-  return { file: job.file, subject: job.subject, source: "pixabay", pageUrl: hit.pageURL, user: hit.user, query: job.query };
+  return { file: job.file, subject: job.subject, source: "pixabay", pageUrl: hit.pageURL, user: hit.user, query: job.query, pixabayId: job.pixabayId };
 }
 
 async function fromPicsum(job: (typeof jobs)[number]): Promise<Credit> {
@@ -59,7 +60,7 @@ async function main() {
   let fallbacks = 0;
   for (const job of jobs) {
     const dest = path.join(job.dir, job.file);
-    if (!FORCE && fs.existsSync(dest) && credits[job.key]) continue;
+    if (!FORCE && fs.existsSync(dest) && credits[job.key] && credits[job.key].pixabayId === job.pixabayId) continue;
     try {
       credits[job.key] = await fromPixabay(job);
       console.log("ok      ", job.key);
@@ -69,6 +70,13 @@ async function main() {
       fallbacks++;
     }
     await new Promise((r) => setTimeout(r, 700)); // stay well under rate limits
+  }
+  // Drop photos and credits for products that no longer exist in the seed.
+  const keep = new Set(jobs.map((j) => j.key));
+  for (const key of Object.keys(credits)) {
+    if (keep.has(key)) continue;
+    fs.rmSync(path.join(outDir, credits[key].file), { force: true });
+    delete credits[key];
   }
   fs.writeFileSync(creditsFile, JSON.stringify(credits, null, 2));
 
