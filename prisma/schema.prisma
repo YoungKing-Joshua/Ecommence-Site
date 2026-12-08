@@ -130,3 +130,18 @@ model ContactMessage {
 
   @@index([createdAt])
 }
+
+/// Shared across serverless instances: one row per limiter key.
+model RateLimit {
+  key         String    @id
+  count       Int       @default(0)
+  windowStart DateTime  @default(now())
+  lockedUntil DateTime?
+}
+
+/// Single-row store for the admin password hash, so it can change without a redeploy.
+model AdminCredential {
+  id           Int      @id @default(1)
+  passwordHash String
+  updatedAt    DateTime @updatedAt
+}

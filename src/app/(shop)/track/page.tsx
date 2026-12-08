@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { formatGHS } from "@/lib/money";
 import { findOrderForTracking, ORDER_STATUSES } from "@/lib/orders";
+import { clientIp, hit, waitText } from "@/lib/ratelimit";
 
 export const metadata: Metadata = { title: "Track my order", description: "Check the status of your TradeSwift order with your order number and phone number." };
 export const dynamic = "force-dynamic";
@@ -11,21 +12,24 @@ const STEPS = ORDER_STATUSES.filter((s) => s !== "cancelled");
 export default async function TrackPage({ searchParams }: { searchParams: Promise<{ ref?: string; phone?: string }> }) {
   const { ref = "", phone = "" } = await searchParams;
   const searched = Boolean(ref || phone);
-  const order = ref && phone ? await findOrderForTracking(ref, phone) : null;
+  // 15 lookups per 10 minutes per visitor, shared across server instances.
+  const cap = ref && phone ? await hit(`track:${await clientIp()}`, 15, 600) : ({ ok: true } as const);
+  const order = ref && phone && cap.ok ? await findOrderForTracking(ref, phone) : null;
   const at = order ? STEPS.indexOf(order.status as (typeof STEPS)[number]) : -1;
   return (
     <main className="wrap max-w-[760px] pb-16 pt-8">
       <h1 className="mb-2 text-3xl font-bold tracking-tight">Track my order</h1>
-      <p className="mb-5 text-muted">Enter the order number from your confirmation (it looks like TS-1A2B3C4D) and the phone number you used.</p>
+      <p className="mb-5 text-muted">Enter the order number from your confirmation (it starts with TS-) and the phone number you used.</p>
       <form className="card grid gap-4 p-6" role="search" aria-label="Track an order">
         <div className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-4">
-          <div><label htmlFor="ref" className="mb-1.5 block text-sm font-medium">Order number</label><input id="ref" name="ref" defaultValue={ref} required placeholder="TS-XXXXXXXX" autoCapitalize="characters" className="field" /></div>
+          <div><label htmlFor="ref" className="mb-1.5 block text-sm font-medium">Order number</label><input id="ref" name="ref" defaultValue={ref} required placeholder="TS-XXXXX-XXXXX-XXXXX-XXXXX" autoCapitalize="characters" className="field" /></div>
           <div><label htmlFor="phone" className="mb-1.5 block text-sm font-medium">Phone number</label><input id="phone" name="phone" type="tel" defaultValue={phone} required placeholder="024 000 0000" className="field" /></div>
         </div>
         <div><button className="btn btn-navy">Track order</button></div>
       </form>
 
-      {searched && !order && <p role="alert" className="mt-5 rounded-control border border-red-200 bg-red-50 p-4 text-sm text-red-800">We could not find an order with that number and phone. Check both and try again, or <Link href="/contact" className="underline">contact us</Link>.</p>}
+      {!cap.ok && <p role="alert" className="mt-5 rounded-control border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">You have searched a lot in a short time. Please try again in {waitText(cap.retryAfter)}.</p>}
+      {searched && !order && cap.ok && <p role="alert" className="mt-5 rounded-control border border-red-200 bg-red-50 p-4 text-sm text-red-800">We could not find an order with that number and phone. Check both and try again, or <Link href="/contact" className="underline">contact us</Link>.</p>}
 
       {order && (
         <section className="card mt-5 p-6" aria-live="polite">

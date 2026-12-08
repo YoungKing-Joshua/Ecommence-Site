@@ -3,7 +3,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
-import { endCustomerSession, getCustomer, hashPassword, loginThrottled, startCustomerSession, verifyPassword } from "@/lib/customer";
+import { endCustomerSession, getCustomer, hashPassword, startCustomerSession, verifyPassword } from "@/lib/customer";
+import { clearFailures, clientIp, hit, lockedFor, recordFailure, waitText } from "@/lib/ratelimit";
 
 export type FormState = { error?: string; ok?: string } | undefined;
 
@@ -15,6 +16,9 @@ export async function signupAction(_: FormState, fd: FormData): Promise<FormStat
   const name = String(fd.get("name") ?? "").trim();
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const password = String(fd.get("password") ?? "");
+  const ip = await clientIp();
+  const cap = await hit(`signup:${ip}`, 5, 3600);
+  if (!cap.ok) return { error: `Too many sign-ups from this connection. Please try again in ${waitText(cap.retryAfter)}.` };
   if (name.length < 2) return { error: "Enter your name." };
   if (!EMAIL.test(email)) return { error: "Enter a valid email address." };
   if (password.length < 8) return { error: "Use a password of at least 8 characters." };
@@ -28,12 +32,17 @@ export async function signupAction(_: FormState, fd: FormData): Promise<FormStat
 export async function loginAction(_: FormState, fd: FormData): Promise<FormState> {
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   const password = String(fd.get("password") ?? "");
-  if (loginThrottled(email)) return { error: "Too many attempts. Try again in a few minutes." };
+  const ip = await clientIp();
+  // Locks by account and by connection, so guessing one account or many accounts both get slowed down.
+  const left = Math.max(await lockedFor(`login-email:${email}`), await lockedFor(`login-ip:${ip}`));
+  if (left > 0) return { error: `Too many failed attempts. Please try again in ${waitText(left)}.` };
   const u = await prisma.user.findUnique({ where: { email } });
   if (!u || !(await verifyPassword(password, u.passwordHash))) {
-    loginThrottled(email, true);
+    await recordFailure(`login-email:${email}`, { limit: 6, windowSec: 15 * 60, lockSec: 10 * 60 });
+    await recordFailure(`login-ip:${ip}`, { limit: 20, windowSec: 15 * 60, lockSec: 15 * 60 });
     return { error: "Wrong email or password." };
   }
+  await clearFailures(`login-email:${email}`);
   await startCustomerSession(u.id);
   redirect(safeNext(fd.get("next")));
 }

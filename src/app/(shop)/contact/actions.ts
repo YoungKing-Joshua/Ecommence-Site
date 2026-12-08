@@ -1,13 +1,12 @@
 "use server";
 
-import { headers } from "next/headers";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
+import { clientIp, hit, waitText } from "@/lib/ratelimit";
 
 export type ContactState = { error?: string; ok?: string } | undefined;
 
-// Max 5 messages per hour per visitor (per server process): a brake on spam, not a guarantee.
-const hits = new Map<string, number[]>();
+// Max 5 messages per hour per visitor, counted in Postgres so it holds across server instances.
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export async function sendContactAction(_: ContactState, fd: FormData): Promise<ContactState> {
@@ -20,11 +19,8 @@ export async function sendContactAction(_: ContactState, fd: FormData): Promise<
   if (message.length < 10) return { error: "Write a few more words so we can help." };
   if (message.length > 3000 || name.length > 100 || email.length > 200) return { error: "That is too long. Please shorten it." };
 
-  const ip = ((await headers()).get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((t) => now - t < 3_600_000);
-  if (recent.length >= 5) return { error: "You have sent several messages already. Please try again later." };
-  hits.set(ip, [...recent, now]);
+  const cap = await hit(`contact:${await clientIp()}`, 5, 3600);
+  if (!cap.ok) return { error: `You have sent several messages already. Please try again in ${waitText(cap.retryAfter)}.` };
 
   await prisma.contactMessage.create({ data: { name, email, message } });
   if (process.env.ADMIN_EMAIL) {
