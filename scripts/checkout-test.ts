@@ -58,7 +58,9 @@ async function main() {
     assert.equal(r.ok, false, "cannot oversell");
 
     // Two simultaneous orders for the last units: exactly one may win.
-    const rare = (await getProductBySlug("two-bedroom-house"))!;
+    // (Houses and cars are enquiry-only now, so use a normal product with exactly one unit left.)
+    await prisma.product.update({ where: { slug: "raw-shea-butter" }, data: { stock: 1 } });
+    const rare = (await getProductBySlug("raw-shea-butter"))!;
     assert.equal(rare.stock, 1);
     const race = await Promise.all([1, 2].map(() => placeOrder({ ...person, lines: [{ productId: rare.id, size: null, qty: 1 }] })));
     assert.equal(race.filter((x) => x.ok).length, 1, "concurrent orders cannot oversell");
