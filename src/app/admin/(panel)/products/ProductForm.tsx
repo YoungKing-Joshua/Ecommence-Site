@@ -3,14 +3,16 @@
 import { useActionState } from "react";
 import { saveProductAction } from "../../actions";
 import { CATEGORIES } from "@/lib/categories";
+import { LOW_STOCK } from "@/lib/stock";
+import { PhotoManager } from "./PhotoManager";
 
 export type FormProduct = {
   id: number | null; name: string; category: string; description: string; price: string; compareAt: string;
-  tag: string; sizes: string; stock: string; image: string; imageAlt: string; active: boolean;
+  tag: string; sizes: string; stock: string; photos: string[]; imageAlt: string; active: boolean;
 };
 
 export const EMPTY: FormProduct = {
-  id: null, name: "", category: "fashion", description: "", price: "", compareAt: "", tag: "", sizes: "", stock: "10", image: "", imageAlt: "", active: true,
+  id: null, name: "", category: "fashion", description: "", price: "", compareAt: "", tag: "", sizes: "", stock: "10", photos: [], imageAlt: "", active: true,
 };
 
 export function ProductForm({ p, onDelete }: { p: FormProduct; onDelete?: () => Promise<void> }) {
@@ -47,7 +49,8 @@ export function ProductForm({ p, onDelete }: { p: FormProduct; onDelete?: () => 
           </div>
           <div>
             <label htmlFor="stock" className="mb-1.5 block text-sm font-medium">Stock</label>
-            <input id="stock" name="stock" type="number" step="1" min="0" required defaultValue={p.stock} className="field" />
+            <input id="stock" name="stock" type="number" step="1" min="0" required defaultValue={p.stock} className="field" aria-describedby="stock-hint" />
+            <p id="stock-hint" className="mt-1 text-xs text-muted">Shows a low-stock warning at {LOW_STOCK} or fewer.</p>
           </div>
         </div>
         <div>
@@ -58,17 +61,11 @@ export function ProductForm({ p, onDelete }: { p: FormProduct; onDelete?: () => 
           <label htmlFor="description" className="mb-1.5 block text-sm font-medium">Description</label>
           <textarea id="description" name="description" rows={4} defaultValue={p.description} className="field !h-auto py-3" />
         </div>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
-          <div>
-            <label htmlFor="image" className="mb-1.5 block text-sm font-medium">Image path or https URL</label>
-            <input id="image" name="image" placeholder="/images/products/my-product.jpg" defaultValue={p.image} className="field" />
-          </div>
-          <div>
-            <label htmlFor="imageAlt" className="mb-1.5 block text-sm font-medium">Image description (alt text)</label>
-            <input id="imageAlt" name="imageAlt" defaultValue={p.imageAlt} className="field" />
-          </div>
-        </div>
-        <label className="flex min-h-11 items-center gap-2.5 text-sm">
+        <PhotoManager initial={p.photos} />
+        <div>
+          <label htmlFor="imageAlt" className="mb-1.5 block text-sm font-medium">Photo description (alt text, used for all photos)</label>
+          <input id="imageAlt" name="imageAlt" defaultValue={p.imageAlt} className="field" />
+        </div>        <label className="flex min-h-11 items-center gap-2.5 text-sm">
           <input type="checkbox" name="active" defaultChecked={p.active} className="h-[18px] w-[18px] accent-navy" /> Visible in the store
         </label>
         <div role="alert" className="min-h-5 text-sm text-red-700">{state?.error}</div>

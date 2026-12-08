@@ -6,6 +6,8 @@ import { checkPassword, endAdminSession, requireAdmin, startAdminSession } from 
 import { CATEGORIES } from "@/lib/categories";
 import { createProduct, deleteProduct, updateProduct, type ProductInput } from "@/lib/products";
 import { setOrderStatus } from "@/lib/orders";
+import { isValidImageRef, processImage, storeImage, UploadError } from "@/lib/storage";
+import { prisma } from "@/lib/db";
 
 export type FormState = { error?: string } | undefined;
 
@@ -41,21 +43,26 @@ function parseProduct(fd: FormData): { ok: true; data: ProductInput } | { ok: fa
   const stock = Number(fd.get("stock"));
   const tag = String(fd.get("tag") ?? "");
   const sizes = String(fd.get("sizes") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-  const image = String(fd.get("image") ?? "").trim();
+  // Photos arrive as a JSON list of image refs; the first one is the main photo.
+  let refs: string[] = [];
+  try { refs = JSON.parse(String(fd.get("photos") ?? "[]")); } catch { /* handled below */ }
+  if (!Array.isArray(refs) || refs.length > 10 || refs.some((r) => typeof r !== "string" || !isValidImageRef(r))) {
+    return { ok: false, error: "One of the photos is not valid. Remove it and try again." };
+  }
 
   if (name.length < 2) return { ok: false, error: "Name is required." };
   if (!CATEGORIES.some((c) => c.slug === category)) return { ok: false, error: "Choose a category." };
   if (!Number.isFinite(price) || price <= 0) return { ok: false, error: "Enter a price above 0." };
   if (compareAt !== null && (!Number.isFinite(compareAt) || compareAt <= price)) return { ok: false, error: "Old price must be higher than the price." };
   if (!Number.isInteger(stock) || stock < 0) return { ok: false, error: "Stock must be a whole number, 0 or more." };
-  if (image && !/^(\/[\w\-./]+|https:\/\/[^\s]+)$/.test(image)) return { ok: false, error: "Image must be a /path under public or an https:// URL." };
   return {
     ok: true,
     data: {
       name, category, price, compareAt, stock, sizes,
       tag: tag === "New" ? tag : null,
       description: String(fd.get("description") ?? "").trim(),
-      image,
+      image: refs[0] ?? "",
+      photos: refs.slice(1),
       imageAlt: String(fd.get("imageAlt") ?? "").trim() || name,
       active: fd.get("active") === "on",
     },
@@ -87,4 +94,24 @@ export async function orderStatusAction(id: number, fd: FormData) {
   await requireAdmin();
   await setOrderStatus(id, String(fd.get("status") ?? ""));
   refresh();
+}
+
+/** One photo per call (the form uploads them one by one, already shrunk in the browser). */
+export async function uploadPhotoAction(fd: FormData): Promise<{ url?: string; error?: string }> {
+  await requireAdmin();
+  const file = fd.get("file");
+  if (!(file instanceof File)) return { error: "No file received." };
+  try {
+    return { url: await storeImage(await processImage(file)) };
+  } catch (e) {
+    if (e instanceof UploadError) return { error: e.message };
+    console.error("upload failed", e);
+    return { error: "Upload failed. Please try again." };
+  }
+}
+
+export async function messageHandledAction(id: number, handled: boolean) {
+  await requireAdmin();
+  await prisma.contactMessage.update({ where: { id }, data: { handled } });
+  revalidatePath("/admin/messages");
 }

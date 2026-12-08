@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 const COOKIE = "ts_admin";
+
 const MAX_AGE = 60 * 60 * 8; // 8 hours
 
 function secret() {
@@ -23,9 +24,9 @@ function adminPassword() {
   return p;
 }
 
-const sign = (payload: string) => createHmac("sha256", secret()).update(payload).digest("hex");
+export const sign = (payload: string) => createHmac("sha256", secret()).update(payload).digest("hex");
 
-const safeEqual = (a: string, b: string) => {
+export const safeEqual = (a: string, b: string) => {
   const x = Buffer.from(a), y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
 };

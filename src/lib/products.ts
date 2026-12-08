@@ -1,5 +1,6 @@
 import type { Prisma, Product } from "@/generated/prisma/client";
 import { prisma } from "./db";
+import { LOW_STOCK } from "./stock";
 
 export type { Product };
 
@@ -47,7 +48,14 @@ export async function listProducts(f: Filters) {
   return { items, total, page, pages: Math.max(1, Math.ceil(total / size)) };
 }
 
-export const getProductBySlug = (slug: string) => prisma.product.findFirst({ where: { slug, active: true } });
+export const getProductBySlug = (slug: string) =>
+  prisma.product.findFirst({ where: { slug, active: true }, include: { photos: { orderBy: [{ position: "asc" }, { id: "asc" }] } } });
+
+/** Main photo first, then the gallery extras. */
+export const galleryOf = (p: { image: string; imageAlt: string; name: string; photos?: { url: string; alt: string }[] }) => [
+  ...(p.image ? [{ url: p.image, alt: p.imageAlt || p.name }] : []),
+  ...(p.photos ?? []).map((x) => ({ url: x.url, alt: x.alt || p.name })),
+];
 
 export const getProductById = (id: number) => prisma.product.findUnique({ where: { id } });
 
@@ -71,12 +79,29 @@ export async function categoryImage(slug: string) {
 }
 
 // ---- admin ----
-export const adminListProducts = () => prisma.product.findMany({ orderBy: { id: "desc" } });
+export type AdminProductFilter = { q?: string; category?: string; stock?: "low" | "out"; visibility?: "visible" | "hidden" };
+
+export const adminListProducts = (f: AdminProductFilter = {}) =>
+  prisma.product.findMany({
+    where: {
+      ...(f.q ? { name: { contains: f.q, mode: "insensitive" } } : {}),
+      ...(f.category ? { category: f.category } : {}),
+      ...(f.stock === "out" ? { stock: { lte: 0 } } : f.stock === "low" ? { stock: { gt: 0, lte: LOW_STOCK } } : {}),
+      ...(f.visibility ? { active: f.visibility === "visible" } : {}),
+    },
+    orderBy: { id: "desc" },
+  });
+
+export const getAdminProduct = (id: number) => prisma.product.findUnique({ where: { id }, include: { photos: { orderBy: [{ position: "asc" }, { id: "asc" }] } } });
 
 export type ProductInput = {
   name: string; category: string; description: string; price: number; compareAt: number | null;
   tag: string | null; sizes: string[]; stock: number; image: string; imageAlt: string; active: boolean;
+  /** Extra gallery photos (image URLs); `image` is the main one. */
+  photos: string[];
 };
+
+const photoRows = (p: ProductInput) => p.photos.map((url, position) => ({ url, alt: p.imageAlt, position }));
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "product";
 
@@ -87,11 +112,18 @@ async function uniqueSlug(base: string) {
 }
 
 export async function createProduct(p: ProductInput) {
-  const created = await prisma.product.create({ data: { ...p, slug: await uniqueSlug(slugify(p.name)) } });
+  const { photos: _photos, ...data } = p;
+  const created = await prisma.product.create({ data: { ...data, slug: await uniqueSlug(slugify(p.name)), photos: { create: photoRows(p) } } });
   return created.id;
 }
 
-export const updateProduct = (id: number, p: ProductInput) => prisma.product.update({ where: { id }, data: p });
+export function updateProduct(id: number, p: ProductInput) {
+  const { photos: _photos, ...data } = p;
+  return prisma.$transaction([
+    prisma.productPhoto.deleteMany({ where: { productId: id } }),
+    prisma.product.update({ where: { id }, data: { ...data, photos: { create: photoRows(p) } } }),
+  ]);
+}
 
 // Order history keeps its own copy of name and price, so deleting is safe.
 export const deleteProduct = (id: number) => prisma.product.delete({ where: { id } });

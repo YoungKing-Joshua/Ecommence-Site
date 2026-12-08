@@ -13,3 +13,6 @@ design/
 
 .vercel
 .env*
+
+# local dev uploads
+/public/uploads/
