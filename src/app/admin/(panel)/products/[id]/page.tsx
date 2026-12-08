@@ -6,7 +6,7 @@ import { ProductForm } from "../ProductForm";
 
 export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
-  const p = Number.isInteger(id) ? getProductById(id) : null;
+  const p = Number.isInteger(id) ? await getProductById(id) : null;
   if (!p) notFound();
   return (
     <>

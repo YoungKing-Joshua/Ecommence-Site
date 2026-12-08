@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
-import { db } from "./db";
+import type { Order, OrderItem } from "@/generated/prisma/client";
+import { prisma } from "./db";
 import { deliveryFor, discountFor, PAYMENT_METHODS } from "./money";
 
 export type CartLineInput = { productId: number; size: string | null; qty: number };
@@ -15,9 +16,12 @@ export type CheckoutInput = {
 
 export type PlaceOrderResult = { ok: true; ref: string } | { ok: false; error: string };
 
-type P = { id: number; name: string; price: number; sizes: string; stock: number; image: string; active: number };
+// Columns are 32-bit integers (pesewas); stay well inside that.
+const MAX_ORDER_TOTAL = 1_500_000_000;
 
-export function placeOrder(input: CheckoutInput): PlaceOrderResult {
+class OrderError extends Error {}
+
+export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult> {
   const name = input.name.trim();
   const phone = input.phone.replace(/[\s-]/g, "");
   const address = input.address.trim();
@@ -28,107 +32,97 @@ export function placeOrder(input: CheckoutInput): PlaceOrderResult {
   if (!input.lines.length) return { ok: false, error: "Your cart is empty." };
   if (input.lines.length > 50) return { ok: false, error: "Too many items in one order." };
 
-  const d = db();
-  const tx = d.transaction((): PlaceOrderResult => {
-    // Merge duplicate lines (same product + size) and re-price from the database.
-    const merged = new Map<string, CartLineInput>();
-    for (const l of input.lines) {
-      if (!Number.isInteger(l.productId) || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > 99) {
-        return { ok: false, error: "Your cart has an invalid item." };
+  // Merge duplicate lines (same product + size).
+  const merged = new Map<string, CartLineInput>();
+  for (const l of input.lines) {
+    if (!Number.isInteger(l.productId) || !Number.isInteger(l.qty) || l.qty < 1 || l.qty > 99) {
+      return { ok: false, error: "Your cart has an invalid item." };
+    }
+    const k = `${l.productId}|${l.size ?? ""}`;
+    const prev = merged.get(k);
+    merged.set(k, prev ? { ...prev, qty: prev.qty + l.qty } : { ...l });
+  }
+
+  try {
+    return await prisma.$transaction(async (tx) => {
+      const products = await tx.product.findMany({ where: { id: { in: [...new Set([...merged.values()].map((l) => l.productId))] } } });
+      const byId = new Map(products.map((p) => [p.id, p]));
+
+      const items: { productId: number; name: string; image: string; price: number; size: string | null; qty: number }[] = [];
+      const stockUse = new Map<number, number>();
+      for (const l of merged.values()) {
+        const p = byId.get(l.productId);
+        if (!p || !p.active) throw new OrderError("An item in your cart is no longer available.");
+        if (p.sizes.length && (!l.size || !p.sizes.includes(l.size))) throw new OrderError(`Choose a size for ${p.name}.`);
+        const used = (stockUse.get(p.id) ?? 0) + l.qty;
+        if (used > p.stock) throw new OrderError(`Only ${p.stock} of ${p.name} left in stock.`);
+        stockUse.set(p.id, used);
+        items.push({ productId: p.id, name: p.name, image: p.image, price: p.price, size: p.sizes.length ? l.size : null, qty: l.qty });
       }
-      const k = `${l.productId}|${l.size ?? ""}`;
-      const prev = merged.get(k);
-      merged.set(k, prev ? { ...prev, qty: prev.qty + l.qty } : { ...l });
-    }
 
-    const items: { p: P; size: string | null; qty: number }[] = [];
-    const stockUse = new Map<number, number>();
-    for (const l of merged.values()) {
-      const p = d.prepare("SELECT id, name, price, sizes, stock, image, active FROM products WHERE id = ?").get(l.productId) as P | undefined;
-      if (!p || !p.active) return { ok: false, error: "An item in your cart is no longer available." };
-      const sizes = JSON.parse(p.sizes) as string[];
-      if (sizes.length && (!l.size || !sizes.includes(l.size))) return { ok: false, error: `Choose a size for ${p.name}.` };
-      const used = (stockUse.get(p.id) ?? 0) + l.qty;
-      if (used > p.stock) return { ok: false, error: `Only ${p.stock} of ${p.name} left in stock.` };
-      stockUse.set(p.id, used);
-      items.push({ p, size: sizes.length ? l.size : null, qty: l.qty });
-    }
+      const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0);
+      const discount = discountFor(subtotal, input.promoCode);
+      const delivery = deliveryFor(subtotal - discount);
+      const total = subtotal - discount + delivery;
+      if (total > MAX_ORDER_TOTAL) throw new OrderError("This order is too large to place online. Please contact us.");
 
-    const subtotal = items.reduce((s, i) => s + i.p.price * i.qty, 0);
-    const discount = discountFor(subtotal, input.promoCode);
-    const delivery = deliveryFor(subtotal - discount);
-    const total = subtotal - discount + delivery;
-    const ref = "TS-" + randomBytes(4).toString("hex").toUpperCase();
-    const code = discount > 0 ? input.promoCode!.trim().toUpperCase() : null;
+      // Atomic decrement: the WHERE guard stops two concurrent orders overselling the last unit.
+      for (const [productId, qty] of stockUse) {
+        const r = await tx.product.updateMany({ where: { id: productId, stock: { gte: qty } }, data: { stock: { decrement: qty } } });
+        if (r.count !== 1) throw new OrderError(`${byId.get(productId)!.name} just sold out. Please update your cart.`);
+      }
 
-    const order = d
-      .prepare(
-        `INSERT INTO orders (ref, name, phone, address, payment_method, promo_code, subtotal, discount, delivery, total)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(ref, name, phone, address, input.paymentMethod, code, subtotal, discount, delivery, total);
-    const orderId = Number(order.lastInsertRowid);
-    const insItem = d.prepare("INSERT INTO order_items (order_id, product_id, name, size, qty, unit_price, image) VALUES (?, ?, ?, ?, ?, ?, ?)");
-    const dec = d.prepare("UPDATE products SET stock = stock - ? WHERE id = ?");
-    for (const i of items) {
-      insItem.run(orderId, i.p.id, i.p.name, i.size, i.qty, i.p.price, i.p.image);
-      dec.run(i.qty, i.p.id);
-    }
-    return { ok: true, ref };
-  });
-  return tx();
+      const ref = "TS-" + randomBytes(4).toString("hex").toUpperCase();
+      await tx.order.create({
+        data: {
+          ref, name, phone, address,
+          paymentMethod: input.paymentMethod,
+          promoCode: discount > 0 ? input.promoCode!.trim().toUpperCase() : null,
+          subtotal, discount, delivery, total,
+          items: { create: items.map((i) => ({ productId: i.productId, name: i.name, size: i.size, qty: i.qty, unitPrice: i.price, image: i.image })) },
+        },
+      });
+      return { ok: true as const, ref };
+    });
+  } catch (e) {
+    if (e instanceof OrderError) return { ok: false, error: e.message };
+    throw e;
+  }
 }
 
-export type OrderRow = {
-  id: number; ref: string; name: string; phone: string; address: string; payment_method: string;
-  promo_code: string | null; subtotal: number; discount: number; delivery: number; total: number;
-  status: string; created_at: string;
-};
-export type OrderItemRow = { id: number; order_id: number; product_id: number; name: string; size: string | null; qty: number; unit_price: number; image: string };
+export type OrderWithItems = Order & { items: OrderItem[] };
+export type { Order, OrderItem };
 
 export const ORDER_STATUSES = ["pending", "paid", "shipped", "delivered", "cancelled"] as const;
 
-export function getOrderByRef(ref: string) {
-  const o = db().prepare("SELECT * FROM orders WHERE ref = ?").get(ref) as OrderRow | undefined;
-  if (!o) return null;
-  const items = db().prepare("SELECT * FROM order_items WHERE order_id = ?").all(o.id) as OrderItemRow[];
-  return { order: o, items };
-}
+export const getOrderByRef = (ref: string) => prisma.order.findUnique({ where: { ref }, include: { items: true } });
 
-export function listOrders() {
-  const orders = db().prepare("SELECT * FROM orders ORDER BY id DESC LIMIT 200").all() as OrderRow[];
-  const items = db().prepare("SELECT * FROM order_items WHERE order_id IN (SELECT id FROM orders ORDER BY id DESC LIMIT 200)").all() as OrderItemRow[];
-  return orders.map((o) => ({ order: o, items: items.filter((i) => i.order_id === o.id) }));
-}
+export const listOrders = () => prisma.order.findMany({ orderBy: { id: "desc" }, take: 200, include: { items: true } });
 
-export function setOrderStatus(id: number, status: string) {
+export async function setOrderStatus(id: number, status: string) {
   if (!(ORDER_STATUSES as readonly string[]).includes(status)) return;
-  const d = db();
-  d.transaction(() => {
-    const o = d.prepare("SELECT status FROM orders WHERE id = ?").get(id) as { status: string } | undefined;
+  await prisma.$transaction(async (tx) => {
+    const o = await tx.order.findUnique({ where: { id }, include: { items: true } });
     if (!o || o.status === status) return;
-    // Cancelling returns stock; un-cancelling takes it again (if available).
+    // Cancelling returns stock; un-cancelling takes it again (never below zero).
     if (status === "cancelled") {
-      for (const i of d.prepare("SELECT product_id, qty FROM order_items WHERE order_id = ?").all(id) as { product_id: number; qty: number }[]) {
-        d.prepare("UPDATE products SET stock = stock + ? WHERE id = ?").run(i.qty, i.product_id);
-      }
+      for (const i of o.items) await tx.product.updateMany({ where: { id: i.productId }, data: { stock: { increment: i.qty } } });
     } else if (o.status === "cancelled") {
-      for (const i of d.prepare("SELECT product_id, qty FROM order_items WHERE order_id = ?").all(id) as { product_id: number; qty: number }[]) {
-        d.prepare("UPDATE products SET stock = MAX(0, stock - ?) WHERE id = ?").run(i.qty, i.product_id);
+      for (const i of o.items) {
+        await tx.$executeRaw`UPDATE "Product" SET stock = GREATEST(0, stock - ${i.qty}) WHERE id = ${i.productId}`;
       }
     }
-    d.prepare("UPDATE orders SET status = ? WHERE id = ?").run(status, id);
-  })();
+    await tx.order.update({ where: { id }, data: { status } });
+  });
 }
 
-export function dashboardStats() {
-  const d = db();
-  const one = <T,>(sql: string) => d.prepare(sql).get() as T;
-  return {
-    products: one<{ n: number }>("SELECT COUNT(*) n FROM products").n,
-    lowStock: one<{ n: number }>("SELECT COUNT(*) n FROM products WHERE stock <= 3 AND active = 1").n,
-    orders: one<{ n: number }>("SELECT COUNT(*) n FROM orders").n,
-    pending: one<{ n: number }>("SELECT COUNT(*) n FROM orders WHERE status = 'pending'").n,
-    revenue: one<{ n: number | null }>("SELECT SUM(total) n FROM orders WHERE status IN ('paid','shipped','delivered')").n ?? 0,
-  };
+export async function dashboardStats() {
+  const [products, lowStock, orders, pending, revenue] = await Promise.all([
+    prisma.product.count(),
+    prisma.product.count({ where: { stock: { lte: 3 }, active: true } }),
+    prisma.order.count(),
+    prisma.order.count({ where: { status: "pending" } }),
+    prisma.order.aggregate({ _sum: { total: true }, where: { status: { in: ["paid", "shipped", "delivered"] } } }),
+  ]);
+  return { products, lowStock, orders, pending, revenue: revenue._sum.total ?? 0 };
 }

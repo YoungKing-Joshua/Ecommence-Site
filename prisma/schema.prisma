@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Money is stored as integer pesewas (GHS * 100).
+model Product {
+  id          Int         @id @default(autoincrement())
+  slug        String      @unique
+  name        String
+  category    String
+  description String      @default("")
+  price       Int
+  compareAt   Int?
+  tag         String?
+  sizes       String[]    @default([])
+  stock       Int         @default(0)
+  rating      Float       @default(0)
+  reviews     Int         @default(0)
+  image       String      @default("")
+  imageAlt    String      @default("")
+  active      Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+
+  @@index([category])
+  @@index([active, price])
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  ref           String      @unique
+  name          String
+  phone         String
+  address       String
+  paymentMethod String
+  promoCode     String?
+  subtotal      Int
+  discount      Int         @default(0)
+  delivery      Int
+  total         Int
+  status        String      @default("pending")
+  createdAt     DateTime    @default(now())
+  items         OrderItem[]
+
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  orderId   Int
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // Kept as a plain id (no FK) so deleting a product never rewrites order history.
+  productId Int
+  name      String
+  size      String?
+  qty       Int
+  unitPrice Int
+  image     String   @default("")
+
+  @@index([orderId])
+}

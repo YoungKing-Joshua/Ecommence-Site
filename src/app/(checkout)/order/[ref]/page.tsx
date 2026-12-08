@@ -8,10 +8,10 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Order placed" };
 
 export default async function OrderPage({ params }: { params: Promise<{ ref: string }> }) {
-  const found = getOrderByRef((await params).ref);
-  if (!found) notFound();
-  const { order, items } = found;
-  const pay = PAYMENT_METHODS.find((m) => m.id === order.payment_method)?.name ?? order.payment_method;
+  const order = await getOrderByRef((await params).ref);
+  if (!order) notFound();
+  const items = order.items;
+  const pay = PAYMENT_METHODS.find((m) => m.id === order.paymentMethod)?.name ?? order.paymentMethod;
   return (
     <main className="wrap max-w-[760px] pb-16 pt-8">
       <div className="card p-8">
@@ -22,13 +22,13 @@ export default async function OrderPage({ params }: { params: Promise<{ ref: str
           {items.map((i) => (
             <li key={i.id} className="flex justify-between gap-4 py-3 text-[15px]">
               <span>{i.qty} × {i.name}{i.size ? ` (size ${i.size})` : ""}</span>
-              <span className="font-semibold">{formatGHS(i.unit_price * i.qty)}</span>
+              <span className="font-semibold">{formatGHS(i.unitPrice * i.qty)}</span>
             </li>
           ))}
         </ul>
         <dl className="mt-4 grid gap-2 text-[15px]">
           <div className="flex justify-between"><dt className="text-muted">Subtotal</dt><dd>{formatGHS(order.subtotal)}</dd></div>
-          {order.discount > 0 && <div className="flex justify-between"><dt className="text-muted">Promo {order.promo_code}</dt><dd>-{formatGHS(order.discount)}</dd></div>}
+          {order.discount > 0 && <div className="flex justify-between"><dt className="text-muted">Promo {order.promoCode}</dt><dd>-{formatGHS(order.discount)}</dd></div>}
           <div className="flex justify-between"><dt className="text-muted">Delivery</dt><dd>{order.delivery === 0 ? "Free" : formatGHS(order.delivery)}</dd></div>
           <div className="flex justify-between border-t border-line pt-3 text-xl font-bold"><dt>Total</dt><dd className="text-navy">{formatGHS(order.total)}</dd></div>
           <div className="flex justify-between"><dt className="text-muted">Payment</dt><dd>{pay}</dd></div>

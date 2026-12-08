@@ -10,14 +10,14 @@ import { getProductBySlug, relatedProducts } from "@/lib/products";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
-  const p = getProductBySlug((await params).slug);
+  const p = await getProductBySlug((await params).slug);
   return { title: p?.name ?? "Product not found", description: p?.description };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
-  const p = getProductBySlug((await params).slug);
+  const p = await getProductBySlug((await params).slug);
   if (!p) notFound();
-  const related = relatedProducts(p);
+  const related = await relatedProducts(p);
   const save = p.compareAt && p.compareAt > p.price ? Math.round((1 - p.price / p.compareAt) * 100) : 0;
   const stockLabel = p.stock <= 0 ? "Sold out" : p.stock <= 5 ? `Only ${p.stock} left` : "In stock";
 

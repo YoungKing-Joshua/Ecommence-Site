@@ -31,7 +31,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
   const sort = SORTS.some((s) => s.v === one(sp.sort)) ? (one(sp.sort) as Sort) : "featured";
   const page = Math.max(1, Number(one(sp.page)) || 1);
 
-  const { items, total, pages, page: cur } = listProducts({ q, categories, min, max, minRating, tag, sort, page });
+  const { items, total, pages, page: cur } = await listProducts({ q, categories, min, max, minRating, tag, sort, page });
 
   const title = q ? `Results for "${q}"` : categories.length === 1 ? categoryName(categories[0]) : tag === "Deal" ? "Deals" : sort === "new" ? "New arrivals" : "All products";
 

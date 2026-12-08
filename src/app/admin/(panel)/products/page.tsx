@@ -3,8 +3,8 @@ import { categoryName } from "@/lib/categories";
 import { formatGHS } from "@/lib/money";
 import { adminListProducts } from "@/lib/products";
 
-export default function AdminProducts() {
-  const products = adminListProducts();
+export default async function AdminProducts() {
+  const products = await adminListProducts();
   return (
     <>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">

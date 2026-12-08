@@ -13,9 +13,12 @@ const TRUST = [
   { title: "Real support", text: "Talk to a person on chat or phone, every day." },
 ];
 
-export default function Home() {
-  const trending = trendingProducts(6);
-  const hero = getProductBySlug("court-classic-sneakers");
+export default async function Home() {
+  const [trending, hero, tileImages] = await Promise.all([
+    trendingProducts(6),
+    getProductBySlug("court-classic-sneakers"),
+    Promise.all(TILES.map((slug) => categoryImage(slug))),
+  ]);
   return (
     <main>
       <section className="wrap mt-6">
@@ -44,9 +47,9 @@ export default function Home() {
           <Link href="/products" className="text-[15px] font-medium text-navy">View all</Link>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(200px,1fr))] sm:gap-4">
-          {TILES.map((slug) => {
+          {TILES.map((slug, i) => {
             const name = CATEGORIES.find((c) => c.slug === slug)!.name;
-            const img = categoryImage(slug);
+            const img = tileImages[i];
             return (
               <Link key={slug} href={`/products?category=${slug}`} className="relative block h-[150px] overflow-hidden sm:h-[220px] rounded-card bg-navy-soft">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

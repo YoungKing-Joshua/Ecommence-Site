@@ -70,21 +70,21 @@ export async function saveProductAction(id: number | null, _: FormState, fd: For
   await requireAdmin();
   const r = parseProduct(fd);
   if (!r.ok) return { error: r.error };
-  if (id) updateProduct(id, r.data);
-  else createProduct(r.data);
+  if (id) await updateProduct(id, r.data);
+  else await createProduct(r.data);
   refresh();
   redirect("/admin/products");
 }
 
 export async function deleteProductAction(id: number) {
   await requireAdmin();
-  deleteProduct(id);
+  await deleteProduct(id);
   refresh();
   redirect("/admin/products");
 }
 
 export async function orderStatusAction(id: number, fd: FormData) {
   await requireAdmin();
-  setOrderStatus(id, String(fd.get("status") ?? ""));
+  await setOrderStatus(id, String(fd.get("status") ?? ""));
   refresh();
 }

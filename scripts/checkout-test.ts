@@ -1,53 +1,93 @@
-// Checks pricing, stock and validation rules against a throwaway database.
-// Run: npm test
+// Checks pricing, stock and validation rules against a throwaway Postgres schema.
+// Needs DATABASE_URL (from .env.local or the environment). Run: npm test
+import "./load-env";
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
+import { execSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { Client } from "pg";
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "tradeswift-"));
-process.env.DATABASE_PATH = path.join(dir, "test.db");
+const base = process.env.DATABASE_URL;
+if (!base) throw new Error("DATABASE_URL is not set");
+
+// Each run gets its own schema so tests never touch real data and can run in parallel.
+const schema = `test_${randomBytes(4).toString("hex")}`;
+const url = new URL(base);
+url.searchParams.set("schema", schema);
+process.env.DATABASE_URL = url.toString();
 
 async function main() {
+  execSync("npx prisma migrate deploy", { stdio: "ignore", env: process.env });
+
+  const { prisma } = await import("../src/lib/db");
+  const { seedProducts } = await import("../src/lib/seed");
   const { placeOrder, getOrderByRef, setOrderStatus } = await import("../src/lib/orders");
   const { listProducts, getProductBySlug } = await import("../src/lib/products");
 
-  const shoe = getProductBySlug("court-classic-sneakers")!;
-  const coffee = getProductBySlug("roasted-coffee-beans")!;
-  const base = { name: "Ama Mensah", phone: "024 000 0000", address: "12 Ring Road, Accra", paymentMethod: "momo" };
+  try {
+    const seeded = await seedProducts(prisma);
+    assert.equal(await prisma.product.count(), seeded, "seeded catalogue");
+    await seedProducts(prisma); // idempotent
+    assert.equal(await prisma.product.count(), seeded, "seed is idempotent");
 
-  assert.equal(listProducts({}).total, 39, "seeded catalogue");
-  assert.equal(listProducts({ categories: ["fashion"], min: 20000, max: 40000 }).items.every((p) => p.price >= 20000 && p.price <= 40000), true, "price filter");
+    const shoe = (await getProductBySlug("court-classic-sneakers"))!;
+    const coffee = (await getProductBySlug("roasted-coffee-beans"))!;
+    const person = { name: "Ama Mensah", phone: "024 000 0000", address: "12 Ring Road, Accra", paymentMethod: "momo" };
 
-  let r = placeOrder({ ...base, lines: [{ productId: shoe.id, size: null, qty: 1 }] });
-  assert.equal(r.ok, false, "size required");
+    const priced = await listProducts({ categories: ["fashion"], min: 20000, max: 40000 });
+    assert.ok(priced.items.length > 0 && priced.items.every((p) => p.price >= 20000 && p.price <= 40000), "price filter");
+    assert.ok((await listProducts({ q: "SOFA" })).items.length === 1, "search is case-insensitive");
+    const sorted = (await listProducts({ sort: "price-asc", pageSize: 50 })).items.map((p) => p.price);
+    assert.deepEqual(sorted, [...sorted].sort((a, b) => a - b), "sort by price");
 
-  r = placeOrder({ ...base, lines: [{ productId: coffee.id, size: null, qty: 2 }] });
-  assert.ok(r.ok);
-  let o = getOrderByRef((r as { ref: string }).ref)!.order;
-  assert.deepEqual([o.subtotal, o.delivery, o.total], [15000, 2500, 17500], "delivery fee under GHS 500");
+    let r = await placeOrder({ ...person, lines: [{ productId: shoe.id, size: null, qty: 1 }] });
+    assert.equal(r.ok, false, "size required");
 
-  r = placeOrder({ ...base, promoCode: "swift10", lines: [{ productId: shoe.id, size: "42", qty: 2 }] });
-  assert.ok(r.ok);
-  o = getOrderByRef((r as { ref: string }).ref)!.order;
-  assert.deepEqual([o.subtotal, o.discount, o.delivery, o.total], [84000, 8400, 0, 75600], "promo and free delivery");
-  assert.equal(getProductBySlug(shoe.slug)!.stock, shoe.stock - 2, "stock decremented");
+    r = await placeOrder({ ...person, lines: [{ productId: coffee.id, size: null, qty: 2 }] });
+    assert.ok(r.ok);
+    let o = (await getOrderByRef((r as { ref: string }).ref))!;
+    assert.deepEqual([o.subtotal, o.delivery, o.total], [15000, 2500, 17500], "delivery fee under GHS 500");
 
-  r = placeOrder({ ...base, lines: [{ productId: shoe.id, size: "42", qty: 99 }] });
-  assert.equal(r.ok, false, "cannot oversell");
+    r = await placeOrder({ ...person, promoCode: "swift10", lines: [{ productId: shoe.id, size: "42", qty: 2 }] });
+    assert.ok(r.ok);
+    o = (await getOrderByRef((r as { ref: string }).ref))!;
+    assert.deepEqual([o.subtotal, o.discount, o.delivery, o.total], [84000, 8400, 0, 75600], "promo and free delivery");
+    assert.equal(o.items.length, 1);
+    assert.equal((await getProductBySlug(shoe.slug))!.stock, shoe.stock - 2, "stock decremented");
 
-  setOrderStatus(o.id, "cancelled");
-  assert.equal(getProductBySlug(shoe.slug)!.stock, shoe.stock, "cancel restores stock");
+    r = await placeOrder({ ...person, lines: [{ productId: shoe.id, size: "42", qty: 99 }] });
+    assert.equal(r.ok, false, "cannot oversell");
 
-  r = placeOrder({ ...base, phone: "abc", lines: [{ productId: coffee.id, size: null, qty: 1 }] });
-  assert.equal(r.ok, false, "phone validated");
+    // Two simultaneous orders for the last units: exactly one may win.
+    const rare = (await getProductBySlug("two-bedroom-house"))!;
+    assert.equal(rare.stock, 1);
+    const race = await Promise.all([1, 2].map(() => placeOrder({ ...person, lines: [{ productId: rare.id, size: null, qty: 1 }] })));
+    assert.equal(race.filter((x) => x.ok).length, 1, "concurrent orders cannot oversell");
+    assert.equal((await getProductBySlug(rare.slug))!.stock, 0);
 
-  console.log("all checks passed");
+    await setOrderStatus(o.id, "cancelled");
+    assert.equal((await getProductBySlug(shoe.slug))!.stock, shoe.stock, "cancel restores stock");
+    await setOrderStatus(o.id, "pending");
+    assert.equal((await getProductBySlug(shoe.slug))!.stock, shoe.stock - 2, "un-cancel takes stock again");
+
+    r = await placeOrder({ ...person, phone: "abc", lines: [{ productId: coffee.id, size: null, qty: 1 }] });
+    assert.equal(r.ok, false, "phone validated");
+
+    console.log("all checks passed");
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+async function dropSchema() {
+  const c = new Client({ connectionString: base });
+  await c.connect();
+  await c.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+  await c.end();
 }
 
 main()
-  .finally(async () => {
-    (await import("../src/lib/db")).db().close();
-    try { fs.rmSync(dir, { recursive: true, force: true }); } catch { /* temp dir, ignore */ }
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
   })
-  .catch((e) => { console.error(e); process.exit(1); });
+  .finally(() => dropSchema().catch(() => {}));

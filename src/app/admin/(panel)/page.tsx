@@ -2,8 +2,8 @@ import Link from "next/link";
 import { formatGHS } from "@/lib/money";
 import { dashboardStats } from "@/lib/orders";
 
-export default function Dashboard() {
-  const s = dashboardStats();
+export default async function Dashboard() {
+  const s = await dashboardStats();
   const tiles = [
     { label: "Products", value: s.products, href: "/admin/products" },
     { label: "Low stock (3 or fewer)", value: s.lowStock, href: "/admin/products" },

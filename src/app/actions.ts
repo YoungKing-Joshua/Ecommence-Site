@@ -8,12 +8,14 @@ export type Fresh = { productId: number; price: number; stock: number; name: str
 
 /** Current price and stock for the cart's products, so stale carts are corrected. */
 export async function refreshCart(ids: number[]): Promise<Fresh[]> {
-  return ids.slice(0, 50).map((id) => {
-    const p = Number.isInteger(id) ? getProductById(id) : null;
-    return p && p.active
-      ? { productId: id, price: p.price, stock: p.stock, name: p.name, image: p.image, available: p.stock > 0 }
-      : { productId: id, price: 0, stock: 0, name: "", image: "", available: false };
-  });
+  return Promise.all(
+    ids.slice(0, 50).map(async (id) => {
+      const p = Number.isInteger(id) ? await getProductById(id) : null;
+      return p && p.active
+        ? { productId: id, price: p.price, stock: p.stock, name: p.name, image: p.image, available: p.stock > 0 }
+        : { productId: id, price: 0, stock: 0, name: "", image: "", available: false };
+    }),
+  );
 }
 
 export async function checkPromo(code: string, subtotal: number): Promise<{ ok: boolean; message: string; discount: number }> {
@@ -27,7 +29,7 @@ export async function placeOrderAction(input: {
   name: string; phone: string; address: string; paymentMethod: string; promoCode?: string; lines: CartLineInput[];
 }): Promise<PlaceOrderResult> {
   try {
-    return placeOrder({
+    return await placeOrder({
       name: String(input.name ?? ""),
       phone: String(input.phone ?? ""),
       address: String(input.address ?? ""),
