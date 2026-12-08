@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CATEGORIES } from "@/lib/categories";
+import { QUICK_LINKS } from "@/lib/categories";
 import { CartBadge } from "./CartBadge";
 
 export function Logo({ className = "" }: { className?: string }) {
@@ -31,9 +31,9 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
         </form>
         {!minimal && (
           <nav aria-label="Main" className="order-3 hidden gap-6 text-[15px] font-medium lg:flex">
-            <Link href="/products">Categories</Link>
             <Link href="/products?tag=Deal">Deals</Link>
             <Link href="/products?sort=new">New arrivals</Link>
+            <Link href="/#about">About us</Link>
             <Link href="/#contact">Contact</Link>
           </nav>
         )}
@@ -43,8 +43,12 @@ export function Header({ minimal = false }: { minimal?: boolean }) {
       </div>
       {!minimal && (
         <div className="border-t border-[#F0F1F5]">
-          <nav aria-label="Categories" className="wrap flex gap-7 overflow-x-auto whitespace-nowrap text-sm text-gray-700">
-            {CATEGORIES.map((c) => (
+          <nav aria-label="Categories" className="wrap flex items-center gap-7 overflow-x-auto whitespace-nowrap text-sm text-gray-700">
+            <Link href="/#categories" className="flex min-h-11 items-center gap-2 font-semibold text-navy">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+              All categories
+            </Link>
+            {QUICK_LINKS.map((c) => (
               <Link key={c.slug} href={`/products?category=${c.slug}`} className="flex min-h-11 items-center">{c.name}</Link>
             ))}
           </nav>

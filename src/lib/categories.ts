@@ -13,5 +13,9 @@ export const CATEGORIES: Category[] = [
   { slug: "books-and-media", name: "Books and media" },
 ];
 
+/** Shown in the header quick-link row (the design lists five). */
+const QUICK = ["fashion", "electronics", "home-and-living", "beauty-and-health", "groceries-and-gourmet"];
+export const QUICK_LINKS = QUICK.map((s) => CATEGORIES.find((c) => c.slug === s)!);
+
 export const categoryName = (slug: string) =>
   CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;
