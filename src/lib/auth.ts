@@ -1,9 +1,10 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { prisma } from "./db";
+import { hashPassword, verifyPassword } from "./password";
 
 const COOKIE = "ts_admin";
-
 const MAX_AGE = 60 * 60 * 8; // 8 hours
 
 function secret() {
@@ -15,7 +16,8 @@ function secret() {
   return s;
 }
 
-function adminPassword() {
+/** The ADMIN_PASSWORD env var is the fallback until a password is set inside admin. */
+function envPassword() {
   const p = process.env.ADMIN_PASSWORD;
   if (!p) {
     if (process.env.NODE_ENV === "production") throw new Error("ADMIN_PASSWORD must be set");
@@ -31,15 +33,28 @@ export const safeEqual = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-export function checkPassword(input: string) {
+const stored = () => prisma.adminCredential.findUnique({ where: { id: 1 } });
+
+/** Changes whenever the password changes, so changing it signs out every other admin session. */
+const version = (hash: string | undefined) => (hash ? createHash("sha256").update(hash).digest("hex").slice(0, 12) : "env");
+
+export async function checkPassword(input: string) {
+  const row = await stored();
+  if (row) return verifyPassword(input, row.passwordHash);
   const a = createHmac("sha256", "pw").update(input).digest();
-  const b = createHmac("sha256", "pw").update(adminPassword()).digest();
+  const b = createHmac("sha256", "pw").update(envPassword()).digest();
   return timingSafeEqual(a, b);
+}
+
+/** Saves a new password as a hash only. The env var stays as a recovery fallback (delete the row to use it again). */
+export async function setAdminPassword(pw: string) {
+  const passwordHash = await hashPassword(pw);
+  await prisma.adminCredential.upsert({ where: { id: 1 }, update: { passwordHash }, create: { id: 1, passwordHash } });
 }
 
 export async function startAdminSession() {
   const exp = Math.floor(Date.now() / 1000) + MAX_AGE;
-  const payload = `admin.${exp}`;
+  const payload = `admin.${exp}.${version((await stored())?.passwordHash)}`;
   (await cookies()).set(COOKIE, `${payload}.${sign(payload)}`, {
     httpOnly: true,
     sameSite: "lax",
@@ -59,8 +74,9 @@ export async function isAdmin() {
   const i = v.lastIndexOf(".");
   const payload = v.slice(0, i), mac = v.slice(i + 1);
   if (!safeEqual(mac, sign(payload))) return false;
-  const exp = Number(payload.split(".")[1]);
-  return Number.isFinite(exp) && exp > Date.now() / 1000;
+  const [kind, exp, ver] = payload.split(".");
+  if (kind !== "admin" || !(Number(exp) > Date.now() / 1000)) return false;
+  return ver === version((await stored())?.passwordHash);
 }
 
 /** Call at the top of every admin page and every admin server action. */

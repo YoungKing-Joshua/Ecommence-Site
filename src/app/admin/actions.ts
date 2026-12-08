@@ -2,33 +2,55 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { checkPassword, endAdminSession, requireAdmin, startAdminSession } from "@/lib/auth";
+import { checkPassword, endAdminSession, requireAdmin, setAdminPassword, startAdminSession } from "@/lib/auth";
+import { clearFailures, clientIp, lockedFor, recordFailure, waitText } from "@/lib/ratelimit";
 import { CATEGORIES } from "@/lib/categories";
 import { createProduct, deleteProduct, updateProduct, type ProductInput } from "@/lib/products";
 import { setOrderStatus } from "@/lib/orders";
 import { isValidImageRef, processImage, storeImage, UploadError } from "@/lib/storage";
 import { prisma } from "@/lib/db";
 
-export type FormState = { error?: string } | undefined;
+export type FormState = { error?: string; ok?: string } | undefined;
 
-// Basic brute-force brake: max 8 failed logins per 10 minutes (per server process).
-const fails: number[] = [];
-function tooMany() {
-  const now = Date.now();
-  while (fails.length && now - fails[0] > 10 * 60_000) fails.shift();
-  return fails.length >= 8;
-}
+// Failed logins are counted per visitor (IP) and across all visitors, in Postgres so every
+// serverless instance agrees. 5 misses from one IP, or 15 overall, locks login for 15 minutes.
+const BY_IP = { limit: 5, windowSec: 15 * 60, lockSec: 15 * 60 };
+const ALL = { limit: 15, windowSec: 15 * 60, lockSec: 15 * 60 };
 
 export async function loginAction(_: FormState, fd: FormData): Promise<FormState> {
-  if (tooMany()) return { error: "Too many attempts. Try again in a few minutes." };
-  if (!checkPassword(String(fd.get("password") ?? ""))) {
-    fails.push(Date.now());
+  const ip = await clientIp();
+  const left = Math.max(await lockedFor(`admin-ip:${ip}`), await lockedFor("admin-all"));
+  if (left > 0) return { error: `Too many failed attempts. Login is locked for ${waitText(left)}.` };
+  if (!(await checkPassword(String(fd.get("password") ?? "")))) {
+    await recordFailure(`admin-ip:${ip}`, BY_IP);
+    await recordFailure("admin-all", ALL);
     return { error: "Wrong password." };
   }
+  await clearFailures(`admin-ip:${ip}`);
   await startAdminSession();
   redirect("/admin");
 }
 
+export async function changePasswordAction(_: FormState, fd: FormData): Promise<FormState> {
+  await requireAdmin();
+  const ip = await clientIp();
+  const left = await lockedFor(`admin-pw:${ip}`);
+  if (left > 0) return { error: `Too many failed attempts. Try again in ${waitText(left)}.` };
+  const current = String(fd.get("current") ?? "");
+  const next = String(fd.get("next") ?? "");
+  if (next !== String(fd.get("confirm") ?? "")) return { error: "The new passwords do not match." };
+  if (next.length < 12) return { error: "Use at least 12 characters." };
+  if (next.length > 200) return { error: "That password is too long." };
+  if (!(await checkPassword(current))) {
+    await recordFailure(`admin-pw:${ip}`, BY_IP);
+    return { error: "Your current password is wrong." };
+  }
+  if (next === current) return { error: "Choose a password different from the current one." };
+  await clearFailures(`admin-pw:${ip}`);
+  await setAdminPassword(next);
+  await startAdminSession(); // keep this browser signed in; every other session is signed out
+  return { ok: "Password changed. Other devices have been signed out." };
+}
 export async function logoutAction() {
   await endAdminSession();
   redirect("/admin/login");
