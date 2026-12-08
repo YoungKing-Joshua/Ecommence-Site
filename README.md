@@ -22,6 +22,8 @@ An online store for Ghana: browse, filter, add to cart, check out, and manage pr
 - Order confirmation email to the customer and a new-order alert to the admin through Resend. With no key set the email is logged and the order carries on
 - Reviews (stars and text, one per account per product), a wishlist (saved to the account, or in the browser for guests), "Track my order" by order number and phone
 - About, Contact (saved to the database), Delivery and returns, a custom 404, page titles and descriptions, `sitemap.xml` and `robots.txt`
+- Hardening: order numbers are 100-bit random (`TS-XXXXX-XXXXX-XXXXX-XXXXX`); `/order/<ref>` shows only the summary, status and a masked phone unless you are the account that placed it or the admin; `/track` (order number plus phone) shows everything. Contact, sign-up, login, tracking and admin login are rate limited in Postgres, so limits hold across serverless instances; repeated failed logins lock for 10 to 15 minutes
+- The admin password can be changed under Admin > Settings. Only a scrypt hash is stored, and changing it signs out other devices. The `ADMIN_PASSWORD` env var is the starting password and the recovery fallback: delete the row in `AdminCredential` to go back to it
 - Demo only: no payment gateway. Checkout says "Demo store. No real payments are taken."
 - Accessible by default: labelled forms, 44px touch targets, visible focus, contrast of at least 4.5:1
 
@@ -112,9 +114,9 @@ This is how the live site was deployed, entirely from the command line. The Verc
    ```
 
 Notes from the real deploy:
-- Connecting the GitHub repo failed (the Vercel GitHub app was not installed), so deploys are manual with step 5. Install the app and run `npx vercel@latest git connect` to get a deploy on every push to `main`.
+- Connecting the GitHub repo fails until the Vercel GitHub app is installed on the repo (`npx vercel@latest git connect` answers "Failed to connect"), so deploys are manual with the deploy step. To get a deploy on every push to `main`: open https://github.com/apps/vercel, install it on `YoungKing-Joshua/Ecommence-Site` (Only select repositories), then run `npx vercel@latest git connect --yes` in this folder. Or in the Vercel dashboard: project tradeswift > Settings > Git > Connect Git Repository.
 - Vercel Authentication was enabled on the project, but the production `vercel.app` URL was publicly reachable anyway. Check with a signed-out browser after deploying.
-- Admin login throttling is kept in memory, so on serverless it only slows attacks per instance. Put a rate limit in front of `/admin/login` for a real launch.
+- Admin login limits now live in Postgres (see above), so they hold across instances.
 ## Before going live
 
 - Replace every placeholder photo listed in [CREDITS.md](CREDITS.md)
