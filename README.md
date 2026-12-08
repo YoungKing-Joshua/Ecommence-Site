@@ -3,6 +3,8 @@
 An online store for Ghana: browse, filter, add to cart, check out, and manage products and orders from an admin area. Prices are in GHS.
 
 > The original static HTML site is preserved on the [`legacy`](https://github.com/YoungKing-Joshua/Ecommence-Site/tree/legacy) branch, which GitHub Pages still serves.
+>
+> **Live site: https://tradeswift-chi.vercel.app** (Vercel + Neon Postgres). Admin: `/admin`.
 
 ## Case study
 
@@ -62,13 +64,41 @@ Scripts: `npm test` (pricing, stock and concurrency checks on a throwaway Postgr
 
 ## Deploy on Vercel
 
-1. Create a Postgres database (for example Neon through the Vercel Marketplace).
-2. In the Vercel project set `DATABASE_URL` (the pooled URL), optionally `DIRECT_URL` (non-pooled, used for migrations), `ADMIN_PASSWORD` and `SESSION_SECRET`. The app refuses to start in production without the last two.
-3. Deploy. `vercel-build` generates the Prisma client, applies migrations and builds.
-4. Seed once from your machine: `DATABASE_URL=<production url> npm run seed`.
+This is how the live site was deployed, entirely from the command line. The Vercel CLI is run with `npx`, so nothing needs installing.
 
-Admin login throttling is kept in memory, so on serverless it only slows attacks per instance. Put a rate limit in front of `/admin/login` for a real launch.
+1. **Log in and create the project** (the first command opens a browser to approve):
+   ```bash
+   npx vercel@latest login
+   npx vercel@latest link --yes --project tradeswift
+   ```
+2. **Create the database.** Accept Neon's marketplace terms once (`npx vercel@latest integration accept-terms neon --yes`), then:
+   ```bash
+   npx vercel@latest integration add neon --name tradeswift-db --no-env-pull
+   ```
+   `--no-env-pull` stops it overwriting your local `.env.local`. It adds `DATABASE_URL` (pooled, used by the app) and `DATABASE_URL_UNPOOLED` (direct, used by migrations; `prisma.config.ts` picks it up automatically).
+3. **Set the secrets.** Use a fresh strong password, not your local one:
+   ```bash
+   npx vercel@latest env add ADMIN_PASSWORD --environment production --value "<new password>" --sensitive --yes
+   npx vercel@latest env add SESSION_SECRET --environment production --value "<48 random characters>" --sensitive --yes
+   ```
+   The app refuses to start in production without both.
+4. **Migrate and seed once.** Pull the database URLs into a file outside the repo, load them into your shell, then run:
+   ```bash
+   npx vercel@latest env pull ../tradeswift-prod.env --environment production --yes
+   # set DATABASE_URL and DATABASE_URL_UNPOOLED from that file, then:
+   npx prisma migrate deploy
+   npm run seed
+   ```
+   Later deploys re-apply any new migrations automatically, because `vercel-build` runs `prisma migrate deploy`.
+5. **Deploy:**
+   ```bash
+   npx vercel@latest deploy --prod --yes
+   ```
 
+Notes from the real deploy:
+- Connecting the GitHub repo failed (the Vercel GitHub app was not installed), so deploys are manual with step 5. Install the app and run `npx vercel@latest git connect` to get a deploy on every push to `main`.
+- Vercel Authentication was enabled on the project, but the production `vercel.app` URL was publicly reachable anyway. Check with a signed-out browser after deploying.
+- Admin login throttling is kept in memory, so on serverless it only slows attacks per instance. Put a rate limit in front of `/admin/login` for a real launch.
 ## Before going live
 
 - Replace every placeholder photo listed in [CREDITS.md](CREDITS.md)
