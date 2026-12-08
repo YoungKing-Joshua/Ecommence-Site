@@ -37,9 +37,9 @@ export function NewArrivals({ items }: { items: Arrival[] }) {
           <button type="button" onClick={() => step(1)} disabled={edge.end} aria-label="Next products" className={ARROW}><Chevron d="M9 5l7 7-7 7" /></button>
         </div>
       </div>
-      <div ref={ref} onScroll={update} className="flex snap-x gap-5 overflow-x-auto scroll-smooth pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={ref} onScroll={update} className="-my-1 flex snap-x gap-5 overflow-x-auto scroll-smooth py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map((a) => (
-          <Link key={a.slug} href={`/products/${a.slug}`} className="block w-[276px] flex-none snap-start overflow-hidden rounded-card bg-navy-soft text-white hover:text-white">
+          <Link key={a.slug} href={`/products/${a.slug}`} className="tile-blue block w-[276px] flex-none snap-start overflow-hidden rounded-card">
             <div className="relative h-[190px] bg-tint">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {a.image && <img src={a.image} alt={a.alt} loading="lazy" className="block h-full w-full object-cover" />}

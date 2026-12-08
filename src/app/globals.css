@@ -1,10 +1,12 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: #1e3a8a; /* brand navy */
-  --color-navy-soft: #2f4fa8; /* card blue */
+  /* Blue system: use these variables everywhere, never a raw hex. */
+  --color-navy: #1e3a8a;        /* brand: header accents, buttons, badges, announcement bar */
+  --color-card-blue: #1e3a8a;   /* category cards and New arrivals strips: same deep blue, never pale */
+  --color-navy-hover: #172e6e;  /* hover: slightly deeper, never lighter */
   --color-brand: #6b86d6;
-  --color-link: #2f4fa8;
+  --color-link: var(--color-navy-hover);
   --color-footer: #1e293b;
   --color-blue-light: #c7d2f2;
   --color-blue-pale: #dde5fa;
@@ -40,7 +42,9 @@ body {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-control px-5 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
   }
   .btn-primary { @apply bg-accent text-white hover:bg-accent-dark hover:text-white; }
-  .btn-navy { @apply bg-navy text-white hover:bg-navy-soft hover:text-white; }
+  .btn-navy { @apply bg-navy text-white hover:bg-navy-hover hover:text-white; }
+  /* Deep-blue tiles: lift 2px and darken together over 200ms. */
+  .tile-blue { @apply bg-card-blue text-white transition duration-200 ease-out hover:-translate-y-0.5 hover:bg-navy-hover hover:text-white motion-reduce:transition-none motion-reduce:hover:translate-y-0; }
   .btn-outline { @apply border border-navy bg-white text-navy hover:bg-tint hover:text-navy; }
   .field {
     @apply box-border h-11 w-full rounded-control border border-gray-300 bg-white px-3.5 text-[15px];

@@ -24,7 +24,7 @@ export function Header({ minimal = false, customerName = null }: { minimal?: boo
             placeholder="Search for products"
             className="h-11 min-w-0 flex-1 rounded-l-control border border-r-0 border-gray-300 px-4 text-[15px]"
           />
-          <button type="submit" aria-label="Search" className="flex h-11 w-[52px] items-center justify-center rounded-r-control bg-navy hover:bg-navy-soft">
+          <button type="submit" aria-label="Search" className="flex h-11 w-[52px] items-center justify-center rounded-r-control bg-navy hover:bg-navy-hover">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               <circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
             </svg>

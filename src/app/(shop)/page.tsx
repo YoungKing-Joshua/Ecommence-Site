@@ -33,7 +33,7 @@ export default async function Home() {
         <h2 className="mb-5 text-[26px] font-bold tracking-tight">Shop by category</h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
           {CATEGORIES.map((c) => (
-            <Link key={c.slug} href={`/products?category=${c.slug}`} className="flex min-h-[60px] items-center gap-3 rounded-[14px] bg-navy-soft px-4 py-3 text-sm font-semibold leading-tight text-white hover:bg-navy hover:text-white sm:px-[18px] sm:text-[15px]">
+            <Link key={c.slug} href={`/products?category=${c.slug}`} className="flex min-h-[60px] items-center gap-3 tile-blue rounded-[14px] px-4 py-3 text-sm font-semibold leading-tight sm:px-[18px] sm:text-[15px]">
               <CategoryIcon slug={c.slug} />
               <span>{c.name}</span>
             </Link>
