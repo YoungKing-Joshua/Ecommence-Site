@@ -38,7 +38,7 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={s.img} alt={s.alt} loading={k === 0 ? "eager" : "lazy"} className="absolute inset-0 block h-full w-full object-cover" />
             <div className="absolute inset-0 bg-slate-900/50" />
-            <div className="relative mx-auto flex h-full max-w-[1200px] flex-col justify-center gap-4 px-6 pb-8 text-white sm:px-[72px]">
+            <div className="relative mx-auto flex h-full max-w-[1200px] flex-col justify-center gap-4 pb-8 text-white px-14 sm:px-[72px]">
               <span className="text-[13px] font-semibold uppercase tracking-wider text-gray-200">{s.kicker}</span>
               <h1 className="max-w-[560px] text-[34px] font-bold leading-[1.1] tracking-tight sm:text-5xl">{s.title}</h1>
               <p className="max-w-[480px] text-base leading-relaxed text-gray-200 sm:text-[17px]">{s.text}</p>
